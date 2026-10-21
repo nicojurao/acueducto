@@ -12,18 +12,17 @@ function anchoColumna(c: ColumnaExcel): number {
   return c.ancho ?? Math.max(c.titulo.length + 2, 10);
 }
 
-// Excel de un "informe" (solo lectura): banda de título en el azul de marca, subtítulo,
-// encabezado de columnas sombreado y filas alternadas — misma plantilla visual que los PDF
-// institucionales. Úsalo para reportes que la gente solo consulta/imprime (lecturas, inventario),
-// NUNCA para archivos que luego se vuelven a subir (ver crearPlantillaImportExport).
-export async function crearInformeExcel(
+// Agrega a un libro existente una hoja con la plantilla visual de los informes (banda de título,
+// subtítulo, encabezado sombreado y filas alternadas) — para informes de varias hojas (ej. calidad
+// de agua: resumen mensual, muestras y no conformidades).
+export function agregarHojaInforme(
+  wb: ExcelJS.Workbook,
   hoja: string,
   tituloReporte: string,
   subtitulo: string,
   columnas: ColumnaExcel[],
   filas: Record<string, unknown>[]
-): Promise<Buffer> {
-  const wb = new ExcelJS.Workbook();
+): ExcelJS.Worksheet {
   const ws = wb.addWorksheet(hoja);
   ws.columns = columnas.map((c) => ({ key: c.clave, width: anchoColumna(c) }));
 
@@ -47,6 +46,22 @@ export async function crearInformeExcel(
 
   ws.views = [{ state: "frozen", ySplit: filaEncabezados.number }];
 
+  return ws;
+}
+
+// Excel de un "informe" (solo lectura): banda de título en el azul de marca, subtítulo,
+// encabezado de columnas sombreado y filas alternadas — misma plantilla visual que los PDF
+// institucionales. Úsalo para reportes que la gente solo consulta/imprime (lecturas, inventario),
+// NUNCA para archivos que luego se vuelven a subir (ver crearPlantillaImportExport).
+export async function crearInformeExcel(
+  hoja: string,
+  tituloReporte: string,
+  subtitulo: string,
+  columnas: ColumnaExcel[],
+  filas: Record<string, unknown>[]
+): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  agregarHojaInforme(wb, hoja, tituloReporte, subtitulo, columnas, filas);
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 

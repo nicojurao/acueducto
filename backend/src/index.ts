@@ -34,6 +34,7 @@ import { pqrsPublicoRouter } from "./routes/publico/pqrs.js";
 import { pqrsRouter } from "./routes/comercial/pqrs.js";
 import { documentosSgcPublicoRouter } from "./routes/publico/documentosSgc.js";
 import { documentosSgcRouter } from "./routes/calidad/documentosSgc.js";
+import { calidadAguaRouter } from "./routes/calidad/calidadAgua.js";
 import { empresaPublicoRouter } from "./routes/publico/empresa.js";
 import { empresaRouter } from "./routes/administracion/empresa.js";
 import { usuariosRouter } from "./routes/administracion/usuarios.js";
@@ -226,6 +227,7 @@ app.use(
   requirePermisoVerAvanzado("documentos_sgc_ver", "documentos_sgc_avanzado"),
   documentosSgcRouter
 );
+app.use("/api/calidad-agua", requirePermisoVerAvanzado("calidad_agua_ver", "calidad_agua_avanzado"), calidadAguaRouter);
 
 // Red de seguridad final: cualquier error que llegue hasta acá (gracias a "express-async-errors")
 // se responde como 500 en vez de dejar caer el proceso completo. Debe ir después de todas las

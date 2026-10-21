@@ -49,13 +49,18 @@ export function noConformidades(muestra: Partial<Record<ParametroNorma, ValorNum
 
 export type NivelRiesgo = "sin_riesgo" | "bajo" | "medio" | "alto" | "inviable";
 
-export const NIVELES_RIESGO: { id: NivelRiesgo; etiqueta: string; rango: string }[] = [
-  { id: "sin_riesgo", etiqueta: "Sin riesgo", rango: "0 – 5" },
-  { id: "bajo", etiqueta: "Bajo", rango: "5.1 – 14" },
-  { id: "medio", etiqueta: "Medio", rango: "14.1 – 35" },
-  { id: "alto", etiqueta: "Alto", rango: "35.1 – 80" },
-  { id: "inviable", etiqueta: "Inviable sanitariamente", rango: "80.1 – 100" },
+// color: el mismo en el dashboard, el PDF y el Excel (una sola fuente). "Sin riesgo" verde → "Inviable"
+// rojo oscuro; los niveles se distinguen también por su nombre, nunca solo por el color.
+export const NIVELES_RIESGO: { id: NivelRiesgo; etiqueta: string; rango: string; color: string }[] = [
+  { id: "sin_riesgo", etiqueta: "Sin riesgo", rango: "0 – 5", color: "#16a34a" },
+  { id: "bajo", etiqueta: "Bajo", rango: "5.1 – 14", color: "#eab308" },
+  { id: "medio", etiqueta: "Medio", rango: "14.1 – 35", color: "#f97316" },
+  { id: "alto", etiqueta: "Alto", rango: "35.1 – 80", color: "#dc2626" },
+  { id: "inviable", etiqueta: "Inviable sanitariamente", rango: "80.1 – 100", color: "#7f1d1d" },
 ];
+
+// Meses sin muestras: gris, para que no se confundan con "sin riesgo".
+export const COLOR_SIN_MUESTRAS = "#94a3b8";
 
 // Art. 15: 0–5 sin riesgo, 5.1–14 bajo, 14.1–35 medio, 35.1–80 alto, 80.1–100 inviable. El IRCA se
 // maneja a 2 decimales, así que "más de 5" ya es riesgo bajo.

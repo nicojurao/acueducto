@@ -91,6 +91,7 @@ export default function HistorialPage() {
           <option value="suscriptor">Suscriptores</option>
           <option value="usuario">Usuarios</option>
           <option value="item_inventario">Inventario</option>
+          <option value="muestra_agua">Calidad de agua</option>
         </select>
         <select value={usuarioFiltro} onChange={(e) => setUsuarioFiltro(e.target.value)} className={inputClass}>
           <option value="">Todos los usuarios</option>
@@ -177,6 +178,8 @@ export default function HistorialPage() {
                         ? "Usuario"
                         : c.entidad === "item_inventario"
                         ? "Inventario"
+                        : c.entidad === "muestra_agua"
+                        ? "Calidad de agua"
                         : "Suscriptor"}
                     </span>{" "}
                     <span className="font-medium text-slate-800 dark:text-slate-100">{c.entidadNombre}</span>

@@ -9,6 +9,7 @@ const ENTIDAD_LABELS: Record<string, string> = {
   suscriptor: "Suscriptor",
   usuario: "Usuario",
   item_inventario: "Ítem de inventario",
+  muestra_agua: "Muestra de agua",
 };
 
 function fmtFecha(fecha: Date): string {
@@ -48,7 +49,8 @@ async function resolverNombresEntidad<T extends { entidad: string; entidadId: nu
   const idsSuscriptor = [...new Set(items.filter((i) => i.entidad === "suscriptor").map((i) => i.entidadId))];
   const idsUsuario = [...new Set(items.filter((i) => i.entidad === "usuario").map((i) => i.entidadId))];
   const idsItemInventario = [...new Set(items.filter((i) => i.entidad === "item_inventario").map((i) => i.entidadId))];
-  const [medidores, suscriptores, usuariosEntidad, itemsInventario] = await Promise.all([
+  const idsMuestraAgua = [...new Set(items.filter((i) => i.entidad === "muestra_agua").map((i) => i.entidadId))];
+  const [medidores, suscriptores, usuariosEntidad, itemsInventario, muestrasAgua] = await Promise.all([
     idsMedidor.length
       ? prisma.medidor.findMany({ where: { id: { in: idsMedidor } }, select: { id: true, serial: true } })
       : [],
@@ -61,11 +63,15 @@ async function resolverNombresEntidad<T extends { entidad: string; entidadId: nu
     idsItemInventario.length
       ? prisma.itemInventario.findMany({ where: { id: { in: idsItemInventario } }, select: { id: true, nombre: true } })
       : [],
+    idsMuestraAgua.length
+      ? prisma.muestraAgua.findMany({ where: { id: { in: idsMuestraAgua } }, select: { id: true, codigoMuestra: true } })
+      : [],
   ]);
   const nombreMedidor = new Map(medidores.map((m) => [m.id, m.serial ?? `#${m.id}`]));
   const nombreSuscriptor = new Map(suscriptores.map((s) => [s.id, `${s.nombre} (${s.codigo})`]));
   const nombreUsuarioEntidad = new Map(usuariosEntidad.map((u) => [u.id, u.nombre]));
   const nombreItemInventario = new Map(itemsInventario.map((i) => [i.id, i.nombre]));
+  const nombreMuestraAgua = new Map(muestrasAgua.map((m) => [m.id, `Muestra ${m.codigoMuestra}`]));
 
   return items.map((i) => ({
     ...i,
@@ -76,6 +82,8 @@ async function resolverNombresEntidad<T extends { entidad: string; entidadId: nu
         ? nombreUsuarioEntidad.get(i.entidadId) ?? `#${i.entidadId}`
         : i.entidad === "item_inventario"
         ? nombreItemInventario.get(i.entidadId) ?? `#${i.entidadId}`
+        : i.entidad === "muestra_agua"
+        ? nombreMuestraAgua.get(i.entidadId) ?? `#${i.entidadId}`
         : nombreSuscriptor.get(i.entidadId) ?? `#${i.entidadId}`,
   }));
 }

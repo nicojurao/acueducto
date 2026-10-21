@@ -1,6 +1,6 @@
 import { prisma } from "./prisma.js";
 
-type EntidadHistorial = "medidor" | "suscriptor" | "usuario" | "item_inventario";
+type EntidadHistorial = "medidor" | "suscriptor" | "usuario" | "item_inventario" | "muestra_agua";
 
 const CONDICION_LABELS: Record<string, string> = { bueno: "Bueno", danado: "Dañado" };
 const ESTADO_ITEM_LABELS: Record<string, string> = { bueno: "Bueno", regular: "Regular", dañado: "Dañado", de_baja: "De baja" };
