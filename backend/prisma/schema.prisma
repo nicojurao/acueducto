@@ -319,6 +319,10 @@ model Usuario {
   acuerdosPagoCreados AcuerdoPago[]
   suspensionesCreadas Suspension[] @relation("SuspensionCreada")
   suspensionesAprobadas Suspension[] @relation("SuspensionAprobada")
+  muestrasAguaCreadas MuestraAgua[] @relation("MuestraAguaCreada")
+  muestrasAguaConfirmadas MuestraAgua[] @relation("MuestraAguaConfirmada")
+  archivosMuestraAgua MuestraArchivo[]
+  exportacionesSui ExportacionSui[]
 }
 
 // Un renglón por cada login exitoso, para auditoría. Cada login trae un "jti" propio (id
@@ -1243,4 +1247,122 @@ model Suspension {
 
   @@index([suscriptorId])
   @@index([estado])
+}
+
+// ── Calidad de agua (Res. 2115 de 2007) ─────────────────────────────────────────────────────────
+// La Secretaría de Salud toma muestras en la red de distribución, el Laboratorio de Salud Pública
+// del Putumayo entrega el resultado en PDF, y con eso se reporta al SUI el archivo "Calidad agua
+// características básicas - Rango 2" (ver lib/calidadAgua/csvSui.ts).
+
+// Catálogo de puntos de muestreo. NSPM es el número que la SUI le da al punto; codigoPuntoIns es el
+// "Código Punto" que imprime el informe del INS (formato B) y sirve para reconocer el punto solo.
+model PuntoMuestreo {
+  id             Int      @id @default(autoincrement())
+  nspm           Int      @unique
+  nombre         String
+  codigoPuntoIns Int?
+  activo         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  muestras MuestraAgua[]
+}
+
+// Una muestra de agua con sus resultados. null en un parámetro = no se determinó / no se analizó
+// (distinto de 0): el CSV deja la celda vacía. Coliformes y E. coli guardan 0 cuando el laboratorio
+// reporta "<1", igual que se reportan al SUI.
+model MuestraAgua {
+  id             Int           @id @default(autoincrement())
+  fechaToma      DateTime      @db.Date
+  // "HH:MM" en 24 h. Obligatoria para exportar al SUI, pero no para guardar un borrador.
+  horaToma       String?
+  fechaRecepcion DateTime?     @db.Date
+  // "Muestra No." del INS (formato B) o, si el informe no la trae, el radicado (formato A).
+  codigoMuestra  String        @unique
+  radicado       String?
+  // "A" (FT-LAB-015 de la Gobernación) | "B" (informe IRCA del INS) | null (digitada a mano)
+  formatoOrigen  String?
+  puntoId        Int
+  punto          PuntoMuestreo @relation(fields: [puntoId], references: [id])
+  tomadaPor      String?
+
+  colorAparente     Decimal? @db.Decimal(8, 2)
+  turbiedad         Decimal? @db.Decimal(8, 2)
+  ph                Decimal? @db.Decimal(6, 2)
+  cloroResidual     Decimal? @db.Decimal(6, 2)
+  alcalinidad       Decimal? @db.Decimal(8, 2)
+  conductividad     Decimal? @db.Decimal(8, 2)
+  durezaTotal       Decimal? @db.Decimal(8, 2)
+  hierroTotal       Decimal? @db.Decimal(8, 2)
+  cloruros          Decimal? @db.Decimal(8, 2)
+  coliformesTotales Decimal? @db.Decimal(10, 2)
+  eColi             Decimal? @db.Decimal(10, 2)
+  // IRCA de la muestra tal como lo reporta el laboratorio (no se recalcula acá).
+  irca              Decimal? @db.Decimal(7, 4)
+
+  // Cómo se obtuvieron los datos: "texto_pdf" | "ocr" | "manual" | "historico" (carga inicial).
+  origenDatos    String
+  // "borrador" (extraída, pendiente de revisión) | "confirmada" (revisada por una persona).
+  estado         String        @default("confirmada")
+  creadoPorId    Int?
+  creadoPor      Usuario?      @relation("MuestraAguaCreada", fields: [creadoPorId], references: [id], onDelete: SetNull)
+  confirmadoPorId Int?
+  confirmadoPor  Usuario?      @relation("MuestraAguaConfirmada", fields: [confirmadoPorId], references: [id], onDelete: SetNull)
+  confirmadoEn   DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  archivos MuestraArchivo[]
+
+  @@unique([formatoOrigen, radicado])
+  @@index([fechaToma])
+  @@index([puntoId, fechaToma])
+  @@index([estado])
+}
+
+// PDF original (resultado de laboratorio o acta de toma) asociado a una muestra, con lo que se
+// extrajo de él — para poder descargarlo después y auditar de dónde salió cada dato.
+model MuestraArchivo {
+  id             Int         @id @default(autoincrement())
+  muestraId      Int
+  muestra        MuestraAgua @relation(fields: [muestraId], references: [id], onDelete: Cascade)
+  tipo           String // "resultado" | "acta"
+  formato        String? // formato detectado ("A" | "B" | "acta")
+  archivoUrl     String
+  nombreOriginal String
+  metodoExtraccion String? // "texto_pdf" | "ocr" | "manual"
+  // Valores extraídos tal cual, con la confianza de cada campo — sin esto no se podría explicar
+  // después por qué un campo salió en amarillo en la revisión.
+  extraccion     Json?
+  subidoPorId    Int?
+  subidoPor      Usuario?    @relation(fields: [subidoPorId], references: [id], onDelete: SetNull)
+  createdAt      DateTime    @default(now())
+
+  @@index([muestraId])
+}
+
+// Códigos fijos que exige el archivo del SUI y que no salen del PDF — configurables por si el
+// acueducto cambia de laboratorio o de técnica. Una sola fila (id = 1).
+model ConfigCalidadAgua {
+  id                   Int      @id @default(1)
+  codigoLaboratorio    Int      @default(31)
+  tipoMuestra          Int      @default(2)
+  clasificacionMuestra Int      @default(2)
+  tecnicaColiformes    Int      @default(2)
+  tecnicaEcoli         Int      @default(2)
+  updatedAt            DateTime @updatedAt
+}
+
+// Cada vez que se genera el CSV de un mes. Permite saber qué meses ya se reportaron (y cuáles no).
+model ExportacionSui {
+  id            Int      @id @default(autoincrement())
+  anio          Int
+  mes           Int
+  nombreArchivo String
+  filas         Int
+  generadaPorId Int?
+  generadaPor   Usuario? @relation(fields: [generadaPorId], references: [id], onDelete: SetNull)
+  generadaEn    DateTime @default(now())
+
+  @@index([anio, mes])
 }

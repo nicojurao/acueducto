@@ -12,7 +12,8 @@
     "split-nombres": "tsx scripts/split-nombres.ts",
     "create-admin": "tsx scripts/create-admin.ts",
     "migrate-uploads-to-minio": "tsx scripts/migrate-uploads-to-minio.ts",
-    "comprimir-fotos-inventario": "tsx scripts/comprimir-fotos-inventario.ts"
+    "comprimir-fotos-inventario": "tsx scripts/comprimir-fotos-inventario.ts",
+    "cargar-calidad-agua-2025": "tsx scripts/cargar-calidad-agua-2025.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",

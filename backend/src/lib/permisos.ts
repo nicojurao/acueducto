@@ -124,6 +124,16 @@ export const PERMISOS = [
     nombre: "Suspensión del servicio (avanzado)",
     descripcion: "Crear avisos, aprobar/ejecutar/reactivar suspensiones del servicio",
   },
+  {
+    clave: "calidad_agua_ver",
+    nombre: "Calidad de agua",
+    descripcion: "Ver las muestras, el dashboard del IRCA y los informes de calidad de agua",
+  },
+  {
+    clave: "calidad_agua_avanzado",
+    nombre: "Calidad de agua (avanzado)",
+    descripcion: "Cargar, confirmar y editar muestras, administrar puntos de muestreo y generar el archivo del SUI",
+  },
 ] as const;
 
 export type ClavePermiso = (typeof PERMISOS)[number]["clave"];
