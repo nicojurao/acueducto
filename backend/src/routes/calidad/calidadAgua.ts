@@ -441,6 +441,8 @@ calidadAguaRouter.get("/dashboard", async (req, res) => {
     mes: mes ?? null,
     puntoId: puntoId ?? null,
     aniosDisponibles: anios,
+    // para que la primera carga muestre el último año con datos si el año en curso aún no tiene muestras
+    ultimoAnioConDatos: rango._max.fechaToma?.getUTCFullYear() ?? null,
     puntos,
     niveles: NIVELES_RIESGO,
     colorSinMuestras: COLOR_SIN_MUESTRAS,

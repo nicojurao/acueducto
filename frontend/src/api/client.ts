@@ -15,6 +15,7 @@ export * from "./domains/calidad.js";
 export * from "./domains/empresa.js";
 export * from "./domains/contabilidad.js";
 export * from "./domains/suspensiones.js";
+export * from "./domains/calidadAgua.js";
 
 import { authApi } from "./domains/auth.js";
 import { usuariosApi, rolesApi, historialApi, auditoriaApi, adminApi } from "./domains/administracion.js";
@@ -43,6 +44,7 @@ import { documentosSgcApi } from "./domains/calidad.js";
 import { empresaApi } from "./domains/empresa.js";
 import { contabilidadApi } from "./domains/contabilidad.js";
 import { suspensionesApi } from "./domains/suspensiones.js";
+import { calidadAguaApi } from "./domains/calidadAgua.js";
 
 export const api = {
   auth: authApi,
@@ -74,4 +76,5 @@ export const api = {
   empresa: empresaApi,
   contabilidad: contabilidadApi,
   suspensiones: suspensionesApi,
+  calidadAgua: calidadAguaApi,
 };

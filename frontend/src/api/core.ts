@@ -165,9 +165,11 @@ export async function descargarArchivo(
   path: string,
   nombrePorDefecto: string,
   abrirEnPestana = false,
-  onProgress?: (bytesRecibidos: number, bytesTotal: number | null) => void
+  onProgress?: (bytesRecibidos: number, bytesTotal: number | null) => void,
+  // Para descargas que se piden con POST (dejan constancia de quién las generó, ej. el CSV del SUI).
+  init?: RequestInit
 ) {
-  const res = await fetch(`${API_URL}${path}`, { headers: authHeaders() });
+  const res = await fetch(`${API_URL}${path}`, { headers: authHeaders(), ...init });
   if (res.status === 401) {
     handleUnauthorized();
     throw new Error("No autenticado");

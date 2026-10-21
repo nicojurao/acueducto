@@ -49,18 +49,20 @@ export function noConformidades(muestra: Partial<Record<ParametroNorma, ValorNum
 
 export type NivelRiesgo = "sin_riesgo" | "bajo" | "medio" | "alto" | "inviable";
 
-// color: el mismo en el dashboard, el PDF y el Excel (una sola fuente). "Sin riesgo" verde → "Inviable"
-// rojo oscuro; los niveles se distinguen también por su nombre, nunca solo por el color.
-export const NIVELES_RIESGO: { id: NivelRiesgo; etiqueta: string; rango: string; color: string }[] = [
-  { id: "sin_riesgo", etiqueta: "Sin riesgo", rango: "0 – 5", color: "#16a34a" },
-  { id: "bajo", etiqueta: "Bajo", rango: "5.1 – 14", color: "#eab308" },
-  { id: "medio", etiqueta: "Medio", rango: "14.1 – 35", color: "#f97316" },
-  { id: "alto", etiqueta: "Alto", rango: "35.1 – 80", color: "#dc2626" },
-  { id: "inviable", etiqueta: "Inviable sanitariamente", rango: "80.1 – 100", color: "#7f1d1d" },
+// Colores = la paleta de ESTADO del sistema de visualización (bueno / advertencia / serio / crítico) más
+// un rojo oscuro para "inviable". Deben coincidir con frontend/src/lib/calidadAguaNiveles.ts. Los
+// niveles se distinguen también por su nombre y su ícono, nunca solo por el color. colorOscuro: el
+// mismo nivel sobre fondo oscuro (el rojo oscuro necesita aclararse para no perderse en el fondo).
+export const NIVELES_RIESGO: { id: NivelRiesgo; etiqueta: string; rango: string; color: string; colorOscuro: string }[] = [
+  { id: "sin_riesgo", etiqueta: "Sin riesgo", rango: "0 – 5", color: "#0ca30c", colorOscuro: "#0ca30c" },
+  { id: "bajo", etiqueta: "Bajo", rango: "5.1 – 14", color: "#fab219", colorOscuro: "#fab219" },
+  { id: "medio", etiqueta: "Medio", rango: "14.1 – 35", color: "#ec835a", colorOscuro: "#ec835a" },
+  { id: "alto", etiqueta: "Alto", rango: "35.1 – 80", color: "#d03b3b", colorOscuro: "#d03b3b" },
+  { id: "inviable", etiqueta: "Inviable sanitariamente", rango: "80.1 – 100", color: "#7f1d1d", colorOscuro: "#b91c1c" },
 ];
 
 // Meses sin muestras: gris, para que no se confundan con "sin riesgo".
-export const COLOR_SIN_MUESTRAS = "#94a3b8";
+export const COLOR_SIN_MUESTRAS = "#898781";
 
 // Art. 15: 0–5 sin riesgo, 5.1–14 bajo, 14.1–35 medio, 35.1–80 alto, 80.1–100 inviable. El IRCA se
 // maneja a 2 decimales, así que "más de 5" ya es riesgo bajo.

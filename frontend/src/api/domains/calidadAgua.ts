@@ -1,0 +1,224 @@
+import { request, descargarArchivo } from "../core.js";
+
+export type NivelRiesgo = "sin_riesgo" | "bajo" | "medio" | "alto" | "inviable";
+// "sin_muestras": un mes que ya pasó sin ninguna muestra (un hueco en el reporte, no "sin riesgo");
+// "futuro": un mes que todavía no llega.
+export type EstadoMes = NivelRiesgo | "sin_muestras" | "futuro";
+export type ParametroNorma = "ph" | "cloroResidual" | "turbiedad" | "coliformesTotales" | "eColi";
+export type OrigenDatos = "texto_pdf" | "ocr" | "manual" | "historico";
+
+export interface PuntoMuestreo {
+  id: number;
+  nspm: number;
+  nombre: string;
+  codigoPuntoIns: number | null;
+  activo: boolean;
+  _count?: { muestras: number };
+}
+
+export interface ConfigCalidadAgua {
+  codigoLaboratorio: number;
+  tipoMuestra: number;
+  clasificacionMuestra: number;
+  tecnicaColiformes: number;
+  tecnicaEcoli: number;
+}
+
+export interface NoConformidad {
+  parametro: ParametroNorma;
+  nombre: string;
+  valor: string;
+  limite: string;
+}
+
+// Los decimales llegan como texto ("7.25"): así no pasan por un float.
+export interface MuestraAgua {
+  id: number;
+  fechaToma: string;
+  horaToma: string | null;
+  fechaRecepcion: string | null;
+  codigoMuestra: string;
+  radicado: string | null;
+  formatoOrigen: "A" | "B" | null;
+  puntoId: number;
+  punto: { id: number; nspm: number; nombre: string };
+  tomadaPor: string | null;
+  colorAparente: string | null;
+  turbiedad: string | null;
+  ph: string | null;
+  cloroResidual: string | null;
+  alcalinidad: string | null;
+  conductividad: string | null;
+  durezaTotal: string | null;
+  hierroTotal: string | null;
+  cloruros: string | null;
+  coliformesTotales: string | null;
+  eColi: string | null;
+  irca: string | null;
+  origenDatos: OrigenDatos;
+  estado: "borrador" | "confirmada";
+  nivelRiesgo: NivelRiesgo | null;
+  noConformidades: NoConformidad[];
+}
+
+// Lo que se manda al crear/editar: todo texto (el servidor valida y normaliza la coma decimal).
+export type MuestraAguaInput = {
+  fechaToma: string;
+  horaToma?: string | null;
+  fechaRecepcion?: string | null;
+  codigoMuestra: string;
+  radicado?: string | null;
+  puntoId: number;
+  tomadaPor?: string | null;
+} & Partial<
+  Record<
+    | "colorAparente"
+    | "turbiedad"
+    | "ph"
+    | "cloroResidual"
+    | "alcalinidad"
+    | "conductividad"
+    | "durezaTotal"
+    | "hierroTotal"
+    | "cloruros"
+    | "coliformesTotales"
+    | "eColi"
+    | "irca",
+    string | null
+  >
+>;
+
+export interface CausaMes {
+  parametro: ParametroNorma;
+  nombre: string;
+  muestras: number;
+}
+
+export interface MesDashboard {
+  mes: number;
+  muestras: number;
+  ircaMensual: string | null;
+  estado: EstadoMes;
+  causas: CausaMes[];
+  causaNoIdentificada: boolean;
+  csvGenerado: string | null;
+  pendienteCsv: boolean;
+}
+
+export interface NoConformidadFila extends NoConformidad {
+  muestraId: number;
+  codigoMuestra: string;
+  fechaToma: string;
+  horaToma: string | null;
+  puntoId: number;
+  nspm: number;
+  puntoNombre: string;
+}
+
+export interface SeriePunto {
+  puntoId: number;
+  nspm: number;
+  nombre: string;
+  datos: { fecha: string; hora: string | null; valor: number; muestraId: number }[];
+}
+
+export interface DashboardCalidadAgua {
+  anio: number;
+  mes: number | null;
+  puntoId: number | null;
+  aniosDisponibles: number[];
+  ultimoAnioConDatos: number | null;
+  puntos: { id: number; nspm: number; nombre: string; activo: boolean }[];
+  limites: { ph: { min: number; max: number }; cloroResidual: { min: number; max: number } };
+  tarjetas: {
+    muestrasAnio: number;
+    ircaPromedioAnual: string | null;
+    estadoPromedioAnual: NivelRiesgo | null;
+    mesesSinRiesgo: number;
+    mesesEnRiesgo: number;
+    mesesSinMuestras: number;
+  };
+  meses: MesDashboard[];
+  mesesEnRiesgo: MesDashboard[];
+  mesesSinMuestras: number[];
+  mesesSinCsv: number[];
+  borradoresPendientes: number;
+  noConformidades: NoConformidadFila[];
+  seriesPh: SeriePunto[];
+  seriesCloro: SeriePunto[];
+}
+
+export interface ErrorExportacion {
+  codigoMuestra: string;
+  campo: string;
+  mensaje: string;
+}
+
+export interface ValidacionSui {
+  anio: number;
+  mes: number;
+  nombreArchivo: string;
+  muestras: { id: number; codigoMuestra: string; fechaToma: string; horaToma: string | null; nspm: number }[];
+  errores: ErrorExportacion[];
+  advertencias: NoConformidadFila[];
+  borradoresDelMes: number;
+  listo: boolean;
+  exportaciones: { id: number; filas: number; generadaEn: string; generadaPor: string | null }[];
+}
+
+export type FiltrosMuestras = {
+  anio?: number;
+  mes?: number;
+  puntoId?: number;
+  estado?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+};
+
+const qs = (obj: Record<string, string | number | undefined | null>) => {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(obj)) if (v !== undefined && v !== null && v !== "") p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+
+const base = "/api/calidad-agua";
+
+export const calidadAguaApi = {
+  puntos: () => request<PuntoMuestreo[]>(`${base}/puntos`),
+  crearPunto: (data: { nspm: number; nombre: string; codigoPuntoIns?: number | null }) =>
+    request<PuntoMuestreo>(`${base}/puntos`, { method: "POST", body: JSON.stringify(data) }),
+  actualizarPunto: (id: number, data: Partial<{ nspm: number; nombre: string; codigoPuntoIns: number | null; activo: boolean }>) =>
+    request<PuntoMuestreo>(`${base}/puntos/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  eliminarPunto: (id: number) => request<void>(`${base}/puntos/${id}`, { method: "DELETE" }),
+
+  config: () => request<ConfigCalidadAgua>(`${base}/config`),
+  guardarConfig: (data: Partial<ConfigCalidadAgua>) =>
+    request<ConfigCalidadAgua>(`${base}/config`, { method: "PUT", body: JSON.stringify(data) }),
+
+  muestras: (filtros: FiltrosMuestras = {}) =>
+    request<{ data: MuestraAgua[]; total: number; page: number; limit: number }>(`${base}/muestras${qs(filtros)}`),
+  muestra: (id: number) => request<MuestraAgua>(`${base}/muestras/${id}`),
+  crearMuestra: (data: MuestraAguaInput) =>
+    request<MuestraAgua>(`${base}/muestras`, { method: "POST", body: JSON.stringify(data) }),
+  actualizarMuestra: (id: number, data: Partial<MuestraAguaInput>) =>
+    request<MuestraAgua>(`${base}/muestras/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  eliminarMuestra: (id: number) => request<void>(`${base}/muestras/${id}`, { method: "DELETE" }),
+
+  dashboard: (f: { anio?: number; mes?: number; puntoId?: number }) =>
+    request<DashboardCalidadAgua>(`${base}/dashboard${qs(f)}`),
+
+  suiValidacion: (anio: number, mes: number) => request<ValidacionSui>(`${base}/sui/${anio}/${mes}/validacion`),
+  // POST: genera y descarga el CSV, y deja constancia de quién lo generó.
+  suiGenerar: (anio: number, mes: number, nombreArchivo: string) =>
+    descargarArchivo(`${base}/sui/${anio}/${mes}/generar`, nombreArchivo, false, undefined, { method: "POST" }),
+
+  descargarInforme: (formato: "pdf" | "excel", f: { anio: number; mes?: number; puntoId?: number }) =>
+    descargarArchivo(
+      f.mes
+        ? `${base}/informe/mensual${qs({ anio: f.anio, mes: f.mes, puntoId: f.puntoId, formato })}`
+        : `${base}/informe/anual${qs({ anio: f.anio, puntoId: f.puntoId, formato })}`,
+      `calidad-agua-${f.anio}${f.mes ? `-${String(f.mes).padStart(2, "0")}` : ""}.${formato === "pdf" ? "pdf" : "xlsx"}`
+    ),
+};

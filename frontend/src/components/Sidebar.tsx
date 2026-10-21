@@ -21,6 +21,7 @@ import {
   FileText,
   Calculator,
   Ban,
+  FlaskConical,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -65,6 +66,7 @@ const entradas: Entrada[] = [
     permiso: ["suspensiones_ver", "suspensiones_avanzado"],
   },
   { to: "/aforos", label: "Aforos", icon: Waves, permiso: ["aforos_ver", "aforos_avanzado"] },
+  { to: "/calidad-agua", label: "Calidad de Agua", icon: FlaskConical, permiso: ["calidad_agua_ver", "calidad_agua_avanzado"] },
   { to: "/inventario", label: "Inventario general", icon: Warehouse, permiso: ["inventario_ver", "inventario_avanzado"] },
   { to: "/documentos-sgc", label: "Documentos SGC", icon: FileText, permiso: ["documentos_sgc_ver", "documentos_sgc_avanzado"] },
   { to: "/admin", label: "Panel de administración", icon: ShieldAlert, permiso: "admin_panel" },

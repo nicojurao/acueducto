@@ -47,6 +47,7 @@ const LecturasPage = lazy(() => import("./pages/LecturasPage"));
 const AtipicosPage = lazy(() => import("./pages/AtipicosPage"));
 const MapaPage = lazy(() => import("./pages/MapaPage"));
 const AforosPage = lazy(() => import("./pages/AforosPage"));
+const CalidadAguaPage = lazy(() => import("./pages/CalidadAguaPage"));
 const InventarioPage = lazy(() => import("./pages/InventarioPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const FacturacionPage = lazy(() => import("./pages/FacturacionPage"));
@@ -178,6 +179,14 @@ function AppShell() {
               element={
                 <RutaProtegida permiso={["aforos_ver", "aforos_avanzado"]}>
                   <AforosPage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/calidad-agua"
+              element={
+                <RutaProtegida permiso={["calidad_agua_ver", "calidad_agua_avanzado"]}>
+                  <CalidadAguaPage />
                 </RutaProtegida>
               }
             />
