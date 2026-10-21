@@ -4,7 +4,7 @@ RUN apk add --no-cache openssl postgresql16-client
 
 WORKDIR /app
 
-COPY package.json ./
+COPY package*.json ./
 RUN npm install
 
 COPY . .
