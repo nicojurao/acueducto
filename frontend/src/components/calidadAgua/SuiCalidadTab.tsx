@@ -4,7 +4,7 @@ import { api, DashboardCalidadAgua, MuestraAgua, PuntoMuestreo, ValidacionSui } 
 import { useToast } from "../../contexts/ToastContext";
 import { inputClass } from "../../lib/ui";
 import { fmtFecha } from "../../lib/fecha";
-import { MESES, fmtNum, nombreCortoPunto } from "../../lib/calidadAguaNiveles";
+import { MESES, fmtFechaLocal, fmtNum, nombreCortoPunto } from "../../lib/calidadAguaNiveles";
 import EmptyState from "../EmptyState";
 import { SkeletonLista } from "../Skeleton";
 import MuestraAguaModal from "./MuestraAguaModal";
@@ -264,7 +264,7 @@ export default function SuiCalidadTab({
                             ) : m.csvGenerado ? (
                               <span className="inline-flex items-center gap-1.5">
                                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                                Generado el {fmtFecha(m.csvGenerado, { day: "2-digit", month: "2-digit", year: "numeric" })}
+                                Generado el {fmtFechaLocal(m.csvGenerado)}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-300">

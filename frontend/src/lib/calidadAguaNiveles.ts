@@ -78,3 +78,9 @@ export function avisoFueraDeNorma(parametro: keyof typeof LIMITES_NORMA, texto: 
   const rango = l.min !== undefined && l.max !== undefined ? `${fmtNum(l.min)} – ${fmtNum(l.max)}${u}` : l.max === 0 ? "0 (ausencia)" : `≤ ${fmtNum(l.max)}${u}`;
   return `Fuera de norma (${rango})`;
 }
+
+// Fecha de un INSTANTE (ej. cuándo se generó un archivo) en la hora local. No usar fmtFecha: ese es para
+// fechas de calendario sin hora y tomaría el día en UTC (en Colombia, de noche, saldría un día adelantado).
+export function fmtFechaLocal(iso: string): string {
+  return new Date(iso).toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric" });
+}

@@ -4,7 +4,7 @@ import { api, type DashboardCalidadAgua as DatosDashboard } from "../../api/clie
 import { useToast } from "../../contexts/ToastContext";
 import { inputClass } from "../../lib/ui";
 import { fmtFecha } from "../../lib/fecha";
-import { MESES, MESES_CORTOS, etiquetaEstado, fmtNum, nombreCortoPunto } from "../../lib/calidadAguaNiveles";
+import { MESES, MESES_CORTOS, etiquetaEstado, fmtFechaLocal, fmtNum, nombreCortoPunto } from "../../lib/calidadAguaNiveles";
 import KpiCard from "../KpiCard";
 import EmptyState from "../EmptyState";
 import { SkeletonLista } from "../Skeleton";
@@ -184,7 +184,7 @@ export default function DashboardCalidadAgua({ onGenerarCsv }: { onGenerarCsv: (
                       <td className="py-1.5 pr-3 text-right">{m.muestras}</td>
                       <td className="py-1.5 pr-3 text-right font-medium">{fmtNum(m.ircaMensual)}</td>
                       <td className="py-1.5 pr-3">{etiquetaEstado(m.estado)}</td>
-                      <td className="py-1.5">{m.muestras === 0 ? "—" : m.csvGenerado ? `Generado el ${fmtFecha(m.csvGenerado, { day: "2-digit", month: "2-digit", year: "numeric" })}` : "Pendiente"}</td>
+                      <td className="py-1.5">{m.muestras === 0 ? "—" : m.csvGenerado ? `Generado el ${fmtFechaLocal(m.csvGenerado)}` : "Pendiente"}</td>
                     </tr>
                   ))}
                 </tbody>
