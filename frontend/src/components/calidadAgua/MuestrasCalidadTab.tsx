@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, FlaskConical, Plus } from "lucide-react";
-import { api, MuestraAgua, PuntoMuestreo } from "../../api/client";
+import { AlertTriangle, ChevronLeft, ChevronRight, ClipboardCheck, FlaskConical, Plus, Upload } from "lucide-react";
+import { api, CargaPdf, MuestraAgua, PuntoMuestreo } from "../../api/client";
 import { useToast } from "../../contexts/ToastContext";
 import { inputClass } from "../../lib/ui";
 import { fmtFecha } from "../../lib/fecha";
@@ -10,6 +10,7 @@ import EmptyState from "../EmptyState";
 import { SkeletonLista } from "../Skeleton";
 import NivelBadge from "./NivelBadge";
 import MuestraAguaModal from "./MuestraAguaModal";
+import CargaPdfModal from "./CargaPdfModal";
 
 const POR_PAGINA = 30;
 const ORIGEN_CORTO: Record<string, string> = { texto_pdf: "PDF", ocr: "OCR", manual: "Manual", historico: "Histórico" };
@@ -28,11 +29,36 @@ export default function MuestrasCalidadTab({ puedeEditar, onCambio }: { puedeEdi
   const [puntos, setPuntos] = useState<PuntoMuestreo[]>([]);
   const [cargando, setCargando] = useState(true);
   const [abierta, setAbierta] = useState<MuestraAgua | "nueva" | null>(null);
+  const [cargas, setCargas] = useState<CargaPdf[]>([]);
+  const [subiendo, setSubiendo] = useState(false);
+  const [revisando, setRevisando] = useState<CargaPdf | null>(null);
   const peticion = useRef(0);
 
   useEffect(() => {
     api.calidadAgua.puntos().then(setPuntos).catch((err) => mostrarError(err, "cargar los puntos de muestreo"));
   }, []);
+
+  // PDF ya leídos que esperan que alguien revise lo extraído y lo confirme (no cuentan como muestras todavía).
+  function cargarPendientes(): Promise<CargaPdf[]> {
+    return api.calidadAgua
+      .cargas()
+      .then((l) => {
+        setCargas(l);
+        return l;
+      })
+      .catch((err) => {
+        mostrarError(err, "cargar los PDF pendientes de revisión");
+        return [] as CargaPdf[];
+      });
+  }
+  useEffect(() => {
+    cargarPendientes();
+  }, []);
+
+  async function revisarCarga(id: number) {
+    const lista = await cargarPendientes();
+    setRevisando(lista.find((c) => c.id === id) ?? null);
+  }
 
   function cargar() {
     const id = ++peticion.current;
@@ -104,16 +130,52 @@ export default function MuestrasCalidadTab({ puedeEditar, onCambio }: { puedeEdi
           <option value="borrador">Borradores</option>
         </select>
         {puedeEditar && (
-          <button
-            type="button"
-            onClick={() => setAbierta("nueva")}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500"
-          >
-            <Plus className="h-4 w-4" />
-            Nueva muestra
-          </button>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setSubiendo(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-600 px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 dark:border-brand-400 dark:text-brand-300 dark:hover:bg-slate-800"
+            >
+              <Upload className="h-4 w-4" />
+              Cargar PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbierta("nueva")}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500"
+            >
+              <Plus className="h-4 w-4" />
+              Nueva muestra
+            </button>
+          </div>
         )}
       </div>
+
+      {cargas.length > 0 && (
+        <section className="mb-4 rounded-xl border border-yellow-300 bg-yellow-50 p-4 dark:border-yellow-500/40 dark:bg-yellow-500/10">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-yellow-900 dark:text-yellow-100">
+            <ClipboardCheck className="h-4 w-4" />
+            Por revisar ({cargas.length})
+          </h3>
+          <p className="mb-2 text-xs text-yellow-900/80 dark:text-yellow-100/80">PDF ya leídos. No cuentan como muestras (ni en el dashboard ni en el archivo del SUI) hasta que alguien revise lo extraído y lo confirme.</p>
+          <ul className="divide-y divide-yellow-200 dark:divide-yellow-500/20">
+            {cargas.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm text-slate-800 dark:text-slate-100">
+                <span className="min-w-0 flex-1 truncate font-medium">{c.nombreOriginal}</span>
+                <span className="text-xs text-slate-600 dark:text-slate-300">
+                  {c.extraccion.formato ? `Formato ${c.extraccion.formato}` : "Formato no reconocido"} · {c.extraccion.metodo === "texto_pdf" ? "Texto del PDF" : c.extraccion.metodo === "ocr" ? "OCR" : "A mano"}
+                  {c.codigoMuestra ? ` · Muestra ${c.codigoMuestra}` : ""}
+                </span>
+                {puedeEditar && (
+                  <button type="button" onClick={() => setRevisando(c)} className="rounded-lg bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500">
+                    Revisar
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {cargando && muestras.length === 0 ? (
         <SkeletonLista />
@@ -193,6 +255,34 @@ export default function MuestrasCalidadTab({ puedeEditar, onCambio }: { puedeEdi
             </button>
           </div>
         </div>
+      )}
+
+      {subiendo && (
+        <CargaPdfModal
+          onClose={() => {
+            setSubiendo(false);
+            cargarPendientes();
+          }}
+          onRevisar={(id) => {
+            setSubiendo(false);
+            revisarCarga(id);
+          }}
+        />
+      )}
+
+      {revisando && (
+        <MuestraAguaModal
+          muestra={null}
+          carga={revisando}
+          puntos={puntos}
+          puedeEditar={puedeEditar}
+          onClose={() => setRevisando(null)}
+          onCambio={() => {
+            cargar();
+            cargarPendientes();
+            onCambio();
+          }}
+        />
       )}
 
       {abierta && (

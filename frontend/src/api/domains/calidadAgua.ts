@@ -1,4 +1,4 @@
-import { request, descargarArchivo } from "../core.js";
+import { request, requestMultipart, descargarArchivo } from "../core.js";
 
 export type NivelRiesgo = "sin_riesgo" | "bajo" | "medio" | "alto" | "inviable";
 // "sin_muestras": un mes que ya pasó sin ninguna muestra (un hueco en el reporte, no "sin riesgo");
@@ -31,6 +31,71 @@ export interface NoConformidad {
   limite: string;
 }
 
+export interface MuestraArchivo {
+  id: number;
+  tipo: "resultado" | "acta";
+  formato: string | null;
+  archivoUrl: string;
+  nombreOriginal: string;
+  metodoExtraccion: string | null;
+  createdAt: string;
+}
+
+// ── Extracción de PDF y cargas pendientes de revisión ───────────────────────────────────────────
+
+// "alta": salió de una etiqueta clara. "baja": hay que verificarlo (OCR o lectura dudosa).
+export type Confianza = "alta" | "baja";
+export interface CampoExtraido {
+  valor: string | null;
+  confianza: Confianza;
+}
+export type NombreCampoExtraido =
+  | "fechaToma"
+  | "horaToma"
+  | "fechaRecepcion"
+  | "codigoMuestra"
+  | "radicado"
+  | "tomadaPor"
+  | "turbiedad"
+  | "ph"
+  | "cloroResidual"
+  | "alcalinidad"
+  | "conductividad"
+  | "coliformesTotales"
+  | "eColi"
+  | "irca";
+
+export interface ExtraccionPdf {
+  formato: "A" | "B" | null;
+  // "ninguno" = no se pudo leer: formulario manual con el PDF al lado
+  metodo: "texto_pdf" | "ocr" | "ninguno";
+  campos: Record<NombreCampoExtraido, CampoExtraido>;
+  puntoId: number | null;
+  puntoConfianza: Confianza | null;
+  codigoPuntoIns: number | null;
+  puntoTexto: string | null;
+  advertencias: string[];
+  paginas: number;
+}
+
+export interface CargaPdf {
+  id: number;
+  archivoUrl: string;
+  nombreOriginal: string;
+  formato: string | null;
+  metodo: string;
+  extraccion: ExtraccionPdf;
+  codigoMuestra: string | null;
+  radicado: string | null;
+  createdAt: string;
+  subidoPor?: { nombre: string } | null;
+}
+
+export type ResultadoCarga =
+  | { nombre: string; estado: "lista"; cargaId: number; formato: string | null; metodo: string; faltantes: string[]; advertencias: string[] }
+  | { nombre: string; estado: "duplicada"; mensaje: string; muestraId?: number; cargaId?: number }
+  | { nombre: string; estado: "error"; mensaje: string };
+
 // Los decimales llegan como texto ("7.25"): así no pasan por un float.
 export interface MuestraAgua {
   id: number;
@@ -59,6 +124,8 @@ export interface MuestraAgua {
   estado: "borrador" | "confirmada";
   nivelRiesgo: NivelRiesgo | null;
   noConformidades: NoConformidad[];
+  // solo en el detalle (GET /muestras/:id)
+  archivos?: MuestraArchivo[];
 }
 
 // Lo que se manda al crear/editar: todo texto (el servidor valida y normaliza la coma decimal).
@@ -205,6 +272,26 @@ export const calidadAguaApi = {
   actualizarMuestra: (id: number, data: Partial<MuestraAguaInput>) =>
     request<MuestraAgua>(`${base}/muestras/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   eliminarMuestra: (id: number) => request<void>(`${base}/muestras/${id}`, { method: "DELETE" }),
+
+  // Un PDF por petición: cada archivo se procesa por separado (el escaneado puede tardar unos segundos por el OCR),
+  // así se muestra el avance y un fallo no afecta a los demás.
+  subirPdf: (archivo: File) => {
+    const fd = new FormData();
+    fd.append("archivos", archivo);
+    return requestMultipart<{ resultados: ResultadoCarga[] }>(`${base}/cargas`, fd, "POST", 300_000);
+  },
+  cargas: () => request<CargaPdf[]>(`${base}/cargas`),
+  confirmarCarga: (id: number, data: MuestraAguaInput) =>
+    request<MuestraAgua>(`${base}/cargas/${id}/confirmar`, { method: "POST", body: JSON.stringify(data) }),
+  descartarCarga: (id: number) => request<void>(`${base}/cargas/${id}`, { method: "DELETE" }),
+  adjuntarArchivo: (muestraId: number, archivo: File, tipo: "acta" | "resultado") => {
+    const fd = new FormData();
+    fd.append("tipo", tipo);
+    fd.append("archivo", archivo);
+    return requestMultipart<MuestraArchivo>(`${base}/muestras/${muestraId}/archivos`, fd);
+  },
+  quitarArchivo: (muestraId: number, archivoId: number) =>
+    request<void>(`${base}/muestras/${muestraId}/archivos/${archivoId}`, { method: "DELETE" }),
 
   dashboard: (f: { anio?: number; mes?: number; puntoId?: number }) =>
     request<DashboardCalidadAgua>(`${base}/dashboard${qs(f)}`),
