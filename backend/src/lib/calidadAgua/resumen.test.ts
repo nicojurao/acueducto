@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORICO_2025, type FilaHistorica } from "./historico2025.js";
+import { HISTORICO_2025, type FilaHistorica } from "./historico.js";
 import { listarNoConformidades, resumirAnio, seriesPorPunto, type MuestraParaResumen } from "./resumen.js";
 
 const aMuestra = (f: FilaHistorica, i: number): MuestraParaResumen => ({

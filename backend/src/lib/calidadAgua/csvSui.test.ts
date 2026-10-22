@@ -9,7 +9,7 @@ import {
   type ConfigCsvSui,
   type MuestraParaCsv,
 } from "./csvSui.js";
-import { HISTORICO_2025, type FilaHistorica } from "./historico2025.js";
+import { HISTORICO_2025, type FilaHistorica } from "./historico.js";
 
 const CONFIG: ConfigCsvSui = { codigoLaboratorio: 31, tipoMuestra: 2, clasificacionMuestra: 2, tecnicaColiformes: 2, tecnicaEcoli: 2 };
 
@@ -30,9 +30,11 @@ const aMuestra = (f: FilaHistorica): MuestraParaCsv => {
     fechaRecepcion: fecha,
     codigoMuestra: f.codigo,
     nspm: f.nspm,
+    codigoLaboratorio: f.lab,
     turbiedad: f.turbiedad,
     ph: f.ph,
     cloroResidual: f.cloro,
+    durezaTotal: f.dureza,
     coliformesTotales: f.coliformes,
     eColi: f.eColi,
     irca: f.irca,
@@ -116,6 +118,13 @@ describe("generarCsvSui — formato", () => {
     expect(fila.slice(5, 8)).toEqual(["40", "1", "3"]);
     expect(fila[16]).toBe("5");
     expect(fila[18]).toBe("6");
+  });
+
+  it("el código de laboratorio de la muestra gana sobre el de la configuración (solo en esa fila)", () => {
+    const m = delMes(1);
+    m[1].codigoLaboratorio = 186;
+    const filas = lineas(generarCsvSui(m, CONFIG)).slice(1, 4).map((f) => f.split(",")[5]);
+    expect(filas).toEqual(["31", "186", "31"]);
   });
 });
 
