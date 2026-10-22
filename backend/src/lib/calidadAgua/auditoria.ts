@@ -98,3 +98,62 @@ export async function registrarCambiosMuestra(
 ): Promise<void> {
   await registrarCambios("muestra_agua", muestraId, camposMuestraAgua(antes), camposMuestraAgua(despues), usuarioId);
 }
+
+const ETIQUETAS_CORREGIDOS: Record<string, string> = {
+  fechaToma: "Fecha de toma",
+  horaToma: "Hora de toma",
+  fechaRecepcion: "Fecha de entrega al laboratorio",
+  codigoMuestra: "Código de muestra",
+  radicado: "Radicado",
+  tomadaPor: "Tomada por",
+  turbiedad: "Turbiedad",
+  ph: "pH",
+  cloroResidual: "Cloro residual libre",
+  alcalinidad: "Alcalinidad",
+  conductividad: "Conductividad",
+  coliformesTotales: "Coliformes totales",
+  eColi: "E. coli",
+  irca: "IRCA",
+};
+
+const NUMERICOS = new Set(["turbiedad", "ph", "cloroResidual", "alcalinidad", "conductividad", "coliformesTotales", "eColi", "irca"]);
+
+const comoTexto = (v: unknown): string | null => {
+  if (v === null || v === undefined) return null;
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  const s = String(v).trim();
+  return s === "" ? null : s;
+};
+
+// Campos que la persona CAMBIÓ respecto de lo que se había extraído del PDF (o vació / llenó), para dejar
+// constancia en la auditoría de qué tuvo que corregirse a mano en la revisión.
+export function camposCorregidos(
+  extraidos: Record<string, { valor: string | null }>,
+  finales: Record<string, unknown>,
+  puntoExtraido: number | null,
+  puntoFinal: number
+): string[] {
+  const cambios: string[] = [];
+  for (const campo of Object.keys(ETIQUETAS_CORREGIDOS)) {
+    const antes = comoTexto(extraidos[campo]?.valor);
+    const despues = comoTexto(finales[campo]);
+    const igual = NUMERICOS.has(campo) && antes !== null && despues !== null ? Number(antes) === Number(despues) : antes === despues;
+    if (!igual) cambios.push(ETIQUETAS_CORREGIDOS[campo]);
+  }
+  if (puntoExtraido !== puntoFinal) cambios.push("Punto de muestreo");
+  return cambios;
+}
+
+export async function registrarCorreccionesRevision(muestraId: number, cambios: string[], usuarioId?: number): Promise<void> {
+  if (cambios.length === 0) return;
+  await prisma.historialCambio.create({
+    data: {
+      entidad: "muestra_agua",
+      entidadId: muestraId,
+      campo: "Corregido en la revisión",
+      valorAnterior: null,
+      valorNuevo: cambios.join(", "),
+      usuarioId: usuarioId ?? null,
+    },
+  });
+}

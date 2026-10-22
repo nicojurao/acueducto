@@ -1,0 +1,120 @@
+                                              Informe de Análisis de la Calidad del Agua para Consumo Humano
+
+
+                                                      ACUEDUCTO COMUNITARIO BARRIOS UNIDOS DE MOCOA -
+
+                                                                         PUTUMAYO
+
+                                         LABORATORIO DEPARTAMENTAL DE SALUD PUBLICA DEL PUTUMAYO
+
+                                                                       IRCA por Muestra
+
+
+
+Nit: 846000447                             Persona Prestadora: ACUEDUCTO COMUNITARIO BARRIOS UNIDOS DE MOCOA
+
+
+
+Muestra No. 268087                       Código Laboratorio: 72                            Contramuestra PP: NO
+
+Fecha de Toma: 2025/05/28 11:56:00       Fecha Recep. Laboratorio: 2025/05/28 12:15:00     Fecha Análisis Laboratorio: 2025/05/28 18:20:00
+Muestra Tomada Por: NOMBRE PRUEBA Desinfectante: CLORO GASEOSO                              Coagulante: NO DECLARA
+APELLIDO
+Análisis Solicitados: Físico, Químico,   Resultados para: Vigilancia                       Tipo de Muestra: Tratada
+Adicional
+
+
+                                                 INFORMACIÓN DEL LABORATORIO
+
+Código: 31                               Nombre: LABORATORIO DEPARTAMENTAL DE              Teléfono:
+                                         SALUD PUBLICA DEL PUTUMAYO
+Fax:                                     Dirección: CARRERA 4 #8-26 B. JOSÉ MARÍA          E-mail: salud@putumayo.gov.co
+                                         HERNÁNDEZ
+Página Web: www.saludputumayo.gov.co
+
+
+                                                  INFORMACIÓN DEL SOLICITANTE
+
+Nombre: SECRETARIA DE SALUD              Municipio: MOCOA                                  Departamento: PUTUMAYO
+DEPARTAMENTAL
+
+
+                                                INFORMACIÓN DEL PUNTO DE TOMA
+
+Departamento: PUTUMAYO                   Municipio: MOCOA                                  Población: 6646                  Clase: A la salida de
+                                                                                                                            infraestructura ubicada en la
+                                                                                                                            red de distribución
+Lugar: AVENIDA SAN FRANCISCO             Nombre del Punto: INSTITUTO COLOMBIANO            Código Punto: 3500
+                                         DE BIENESTAR FAMILIAR
+Dirección: AVENIDA SAN                   GPS: 01° 09' 09.77" N (N-S) - 76° 38' 58.39" O (E- Fuente(s): AFLUENTE DE LA QUEBRADA TARUQUITA Y
+FRANCISCO                                O)                                                 QUEBRADA CONEJO
+Concertado: SI                                                             Intradomiciliario: NO
+
+
+
+                                                               ANÁLISIS IN-SITU
+
+       Característica          Método                Resultado               Unidades                  Valores Aceptables               Diagnóstico
+
+
+                                           ANÁLISIS FISICOQUÍMICOS Y MICROBIOLÓGICOS
+
+       Característica          Método                Resultado               Unidades                  Valores Aceptables               Diagnóstico
+
+   Alcalinidad Total          SM 2320 B                 28.9                mg CaCO3/L                       0 A 200                     Aceptable
+                            (INDICADOR)
+ Cloro Residual Libre       SM 4500-Cl F                0.9                   mg Cl2/L                       0.3 A 2                     Aceptable
+
+            pH              SM 4500-H+ B                7.03              Unidades de PH                     6.5 A 9                     Aceptable
+
+
+
+                                                           ANÁLISIS ESPECIALES
+
+    CaracterÍstica             Método                Resultado               Unidades                  Valores Aceptables               Diagnóstico
+
+
+
+                                                          ANÁLISIS ADICIONALES
+
+    Característica            Método                Resultado                Unidades                  Valores Aceptables               Diagnóstico
+
+    Conductividad           SM 2510 B                  52.5                u siemens/cm                     0 A 1000                     Aceptable
+
+       Temperatura        Grados Celsius               24.7               Grados Celsius                     3 A 60                      Aceptable
+
+
+**IRCA sin tomar en cuenta las características adicionales no consideradas en la resolución 2115 de 2007
+                                             Informe de Análisis de la Calidad del Agua para Consumo Humano
+
+
+                                                      ACUEDUCTO COMUNITARIO BARRIOS UNIDOS DE MOCOA -
+
+                                                                       PUTUMAYO
+
+                                       LABORATORIO DEPARTAMENTAL DE SALUD PUBLICA DEL PUTUMAYO
+
+                                                                     IRCA por Muestra
+
+
+OBSERVACIONES:
+
+
+NOTA: Según los parámetros analizados, la muestra de agua se clasifica en el nivel de riesgo: SIN RIESGO.
+
+CARACTERÍSTICAS BÁSICAS ANALIZADAS: 3                                          CARACTERÍSTICAS ESPECIALES ANALIZADAS: 0
+
+
+                                                ÍNDICE DE RIESGO DE LA CALIDAD DEL AGUA IRCA
+Características para IRCA: 3           IRCA Básico:                   IRCA Especial:                 IRCA:
+                                       0                              0                              0
+Nivel de Riesgo: SIN RIESGO
+                                                                                                 IRCA Básico: Según cuadro 6 Art. 13 Res. 2115 de 2007
+                                                                                                      IRCA Especial: Según Parágrafo Art. 13 Res. 2115
+
+
+
+
+                                                                                                                       NO APLICA
+    Coordinador del Laboratorio                                Analista - Fisicoquímico                          Analista - Microbiológico
+

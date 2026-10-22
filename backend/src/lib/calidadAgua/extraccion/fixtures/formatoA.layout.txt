@@ -1,0 +1,70 @@
+                                                                                                      GOBERNACION DEL PUTUMAYO                                           CODIGO               FT-LAB-015
+
+                                                      PROCESO                                                 Gestion en Salud                                          VERSION                    03
+
+
+                                                      FORMATO                                 Resultado para Agua de Consumo Humano                                      FECHA:               2023-08-01
+            NIT. 800.094.164-4
+
+
+
+Numero Radicado Muestra                     50
+Solicitante                                 SECRETARIA DE SALUD DEPARTAMENTAL                                                     Municipio                          Mocoa
+                                                                                                                                                                     AFLUENTE DE LA QUEBRADA TARUQUITA Y
+Acueducto                                   ACUEDUCTO COMUNITARIO BARRIOS UNIDOS DE MOCOA                                         Fuente Abastecimiento
+                                                                                                                                                                     QUEBRADA CONEJO
+Muestra Tomada Por                          NOMBRE APELLIDO PRUEBA                                               Objeto de Analisis                                      Vigilancia
+                                            AVENIDA SAN FRANCISCO INSTITUTO COLOMBIANO DE BIENESTAR FAMILIAR
+Punto Toma Muestra                                                                                           Fecha Toma Muestra                                      2025-04-29
+                                            GRIFO EXTERNO
+Fecha Analisis                              2025-04-29                                                       Fecha Recepción                                         2025-04-29
+Fecha Emision Resultado                     2025-05-08                                                       Temperatura de Análisis (°C)                            23,6
+
+               Parámetro                              Resultado                Valor de Referencia (Res. 2115 de 2007)                                         Metodo de Analisis
+                   pH                                    6,93                                   6,5-9,0                                                         Potenciometrico
+       Cloro Residual Libre (mg/L)                       0,90                             0,3-2,0 mg Cl2/L                                                        Volumétrico
+     Alcalinidad Total (mg CaCO3/L)                     21,90                            <=200 mg/L CaCO3                                                         Volumétrico
+         Conductividad (uS/cm)                          50,00                              0 - 1000 uS/cm                                                       Potenciometrico
+   VALOR DEL IRCA PARA LA MUESTRA
+                                                                                                                              0,00%
+              ANALIZADA
+
+
+                      Para mejor comprensión se anexa a continuación la tabla de clasificación de riesgo teniendo en cuenta los cálculos del Indice de Riesgo de calidad del Agua (IRCA):
+
+
+                                                                                         CLASIFICACION IRCA%
+                                                                                        Res 2115/07-Artìculo 15
+                                                                        Inviable                                   80.1-100
+                                                                        Alto                                        35.1-80
+                                                                        Medio                                       14.1-35
+                                                                        Bajo                                         5.1-14
+                                                                        Sin Riesgo                                     0-5
+
+CONCEPTO:
+
+                                                        Según los parámetros analizados, la muestra de agua se clasifica en el nivel de riesgo: SIN RIESGO
+
+OBSERVACIONES:
+
+                                                                                                      Ninguna
+
+FIRMAS:
+
+Lider tecnico Fisicoquímico Código                     A-002
+
+
+Responsable tecnico Fisicoquímico                      C-013
+
+
+                      Nombre y Firma P.U LDSP
+
+                                                                                                 FIN DE INFORME
+El resultado emitido corresponde únicamente al obtenido por el análisis de las muestras enviadas, identificadas, entregadas en el Laboratorio Departamental de Salud Pública según la solicitud del servicio, el
+ Laboratorio no se responsabiliza de la toma de muestra, identificación, almacenamiento y transporte de la misma.No esta permitido reproducir parcial o total el informe de resultados sin la autorizacion por la
+                                                                           coordinacion del laboratorio de Salud Publica del Putumayo.
+                                                                                     Carrera 4#8-26 Barrio José María Hernández
+                                                                                                TeleFax:(098) 4296305
+                                                                                      e-mail: ldsp@putumayo.gov.co
+                    Elaboro: Responsable de Calidad                                    Reviso: Responsables tecnicos                                            Aprobo: P.U LDSP
+

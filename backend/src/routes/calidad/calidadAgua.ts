@@ -32,11 +32,11 @@ import {
 // con el avanzado.
 export const calidadAguaRouter = Router();
 
-const conPunto = { punto: { select: { id: true, nspm: true, nombre: true } } } as const;
+export const conPunto = { punto: { select: { id: true, nspm: true, nombre: true } } } as const;
 
 // ── Utilidades ──────────────────────────────────────────────────────────────────────────────────
 
-class ErrorEntrada extends Error {}
+export class ErrorEntrada extends Error {}
 
 // Las fechas de calendario (columna DATE) se guardan a medianoche UTC para que la zona horaria del
 // servidor nunca corra el día.
@@ -85,7 +85,7 @@ function textoOpcional(valor: unknown): string | null | undefined {
 
 // Arma el `data` de Prisma a partir del body. En creación los campos obligatorios se exigen; en una
 // edición solo se procesan los que vinieron.
-async function datosDeMuestra(body: any, creando: boolean) {
+export async function datosDeMuestra(body: any, creando: boolean) {
   const data: Record<string, unknown> = {};
 
   if (creando || body.fechaToma !== undefined) data.fechaToma = fechaDia(body.fechaToma, "La fecha de toma");
@@ -122,7 +122,7 @@ async function datosDeMuestra(body: any, creando: boolean) {
   return data;
 }
 
-function responderErrorEntrada(res: Response, err: unknown): boolean {
+export function responderErrorEntrada(res: Response, err: unknown): boolean {
   if (err instanceof ErrorEntrada) {
     res.status(400).json({ error: err.message });
     return true;
@@ -295,7 +295,7 @@ calidadAguaRouter.put("/config", async (req, res) => {
 
 // ── Muestras ────────────────────────────────────────────────────────────────────────────────────
 
-function decorarMuestra<T extends MuestraConPunto>(m: T) {
+export function decorarMuestra<T extends MuestraConPunto>(m: T) {
   return {
     ...m,
     nivelRiesgo: m.irca === null ? null : nivelRiesgoIrca(m.irca),

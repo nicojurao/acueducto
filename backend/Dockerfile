@@ -1,6 +1,6 @@
 FROM node:20-alpine
 
-RUN apk add --no-cache openssl postgresql16-client
+RUN apk add --no-cache openssl postgresql16-client poppler-utils tesseract-ocr tesseract-ocr-data-spa
 
 WORKDIR /app
 

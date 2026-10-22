@@ -323,6 +323,7 @@ model Usuario {
   muestrasAguaConfirmadas MuestraAgua[] @relation("MuestraAguaConfirmada")
   archivosMuestraAgua MuestraArchivo[]
   exportacionesSui ExportacionSui[]
+  cargasPdfSubidas CargaPdf[]
 }
 
 // Un renglón por cada login exitoso, para auditoría. Cada login trae un "jti" propio (id
@@ -1365,4 +1366,28 @@ model ExportacionSui {
   generadaEn    DateTime @default(now())
 
   @@index([anio, mes])
+}
+
+// Un PDF de resultado de laboratorio ya subido y leído, PENDIENTE de que una persona revise lo extraído y lo
+// confirme. Mientras no se confirma NO es una muestra: no cuenta en el dashboard ni en el archivo del SUI.
+// Al confirmar se crea la MuestraAgua (con su MuestraArchivo apuntando al mismo archivo) y esta fila se borra;
+// al descartar se borra la fila y el archivo. codigoMuestra/radicado se guardan aparte solo para detectar
+// duplicados entre cargas pendientes.
+model CargaPdf {
+  id             Int      @id @default(autoincrement())
+  archivoUrl     String
+  nombreOriginal String
+  // "A" | "B" | null (no se reconoció)
+  formato        String?
+  // "texto_pdf" | "ocr" | "ninguno" (formulario manual)
+  metodo         String
+  // ExtraccionPdf completa: valores, confianza de cada campo, punto y advertencias.
+  extraccion     Json
+  codigoMuestra  String?
+  radicado       String?
+  subidoPorId    Int?
+  subidoPor      Usuario? @relation(fields: [subidoPorId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+
+  @@index([codigoMuestra])
 }
