@@ -19,6 +19,7 @@ type MuestraConPunto = {
   codigoMuestra: string;
   radicado: string | null;
   tomadaPor: string | null;
+  codigoLaboratorio?: number | null;
   punto: { nspm: number };
   colorAparente: unknown;
   turbiedad: unknown;
@@ -45,6 +46,7 @@ export function camposMuestraAgua(m: MuestraConPunto): Record<string, unknown> {
     Radicado: m.radicado,
     "Punto de muestreo (NSPM)": m.punto.nspm,
     "Tomada por": m.tomadaPor,
+    "Código del laboratorio": m.codigoLaboratorio ?? null,
     "Color aparente": m.colorAparente,
     "Turbiedad (NTU)": m.turbiedad,
     pH: m.ph,

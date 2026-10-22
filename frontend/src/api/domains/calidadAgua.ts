@@ -119,6 +119,8 @@ export interface MuestraAgua {
   puntoId: number;
   punto: { id: number; nspm: number; nombre: string };
   tomadaPor: string | null;
+  // laboratorio que analizó la muestra; null = el de la configuración
+  codigoLaboratorio: number | null;
   colorAparente: string | null;
   turbiedad: string | null;
   ph: string | null;
@@ -148,6 +150,7 @@ export type MuestraAguaInput = {
   radicado?: string | null;
   puntoId: number;
   tomadaPor?: string | null;
+  codigoLaboratorio?: number | null;
 } & Partial<
   Record<
     | "colorAparente"

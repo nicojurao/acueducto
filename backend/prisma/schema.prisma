@@ -1296,6 +1296,9 @@ model MuestraAgua {
   puntoId        Int
   punto          PuntoMuestreo @relation(fields: [puntoId], references: [id])
   tomadaPor      String?
+  // Laboratorio que analizó la muestra (columna «CODIGO DEL LABORATORIO»). null = el de la configuración. Las muestras
+  // históricas lo traen fijo porque el laboratorio cambió con el tiempo (186 hasta mayo de 2022, 31 después).
+  codigoLaboratorio Int?
 
   colorAparente     Decimal? @db.Decimal(8, 2)
   turbiedad         Decimal? @db.Decimal(8, 2)

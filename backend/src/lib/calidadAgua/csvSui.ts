@@ -57,6 +57,8 @@ export type MuestraParaCsv = {
   fechaRecepcion: Date | null;
   codigoMuestra: string;
   nspm: number;
+  // Laboratorio que analizó esta muestra; null/undefined = el de la configuración.
+  codigoLaboratorio?: number | null;
   colorAparente?: ValorNumerico;
   turbiedad?: ValorNumerico;
   ph?: ValorNumerico;
@@ -167,7 +169,7 @@ export function generarCsvSui(muestras: MuestraParaCsv[], config: ConfigCsvSui):
       fechaSui(m.fechaRecepcion as Date),
       m.codigoMuestra,
       String(m.nspm),
-      String(config.codigoLaboratorio),
+      String(m.codigoLaboratorio ?? config.codigoLaboratorio),
       String(config.tipoMuestra),
       String(config.clasificacionMuestra),
       numeroSui(m.colorAparente),

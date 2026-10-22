@@ -108,6 +108,11 @@ export async function datosDeMuestra(body: any, creando: boolean) {
   if (radicado !== undefined) data.radicado = radicado;
   const tomadaPor = textoOpcional(body.tomadaPor);
   if (tomadaPor !== undefined) data.tomadaPor = tomadaPor;
+  if (body.codigoLaboratorio !== undefined) {
+    const lab = numeroOpcional(body.codigoLaboratorio, "El código del laboratorio", 1, 99999);
+    if (lab !== null && !/^\d+$/.test(lab as string)) throw new ErrorEntrada("El código del laboratorio debe ser un número entero");
+    data.codigoLaboratorio = lab === null ? null : Number(lab);
+  }
 
   if (creando || body.puntoId !== undefined) {
     const punto = await prisma.puntoMuestreo.findUnique({ where: { id: Number(body.puntoId) } });
@@ -177,6 +182,7 @@ function aCsv(m: MuestraConPunto): MuestraParaCsv {
     fechaRecepcion: m.fechaRecepcion,
     codigoMuestra: m.codigoMuestra,
     nspm: m.punto.nspm,
+    codigoLaboratorio: m.codigoLaboratorio,
     colorAparente: m.colorAparente,
     turbiedad: m.turbiedad,
     ph: m.ph,

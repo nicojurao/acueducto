@@ -39,6 +39,7 @@ function formDesde(m: MuestraAgua | null, puntos: PuntoMuestreo[], carga: CargaP
       // sin punto por defecto: si no se pudo reconocer, la persona lo elige
       puntoId: carga.extraccion.puntoId ? String(carga.extraccion.puntoId) : "",
       tomadaPor: c.tomadaPor.valor ?? "",
+      codigoLaboratorio: "",
     };
     for (const k of CAMPOS_NUM) f[k] = (c as Record<string, { valor: string | null }>)[k]?.valor ?? "";
     return f;
@@ -52,6 +53,7 @@ function formDesde(m: MuestraAgua | null, puntos: PuntoMuestreo[], carga: CargaP
     // una muestra nueva a mano arranca sin punto, salvo que haya un único punto activo (los puntos cambian por año)
     puntoId: String(m?.puntoId ?? (puntos.filter((p) => p.activo).length === 1 ? puntos.find((p) => p.activo)!.id : "")),
     tomadaPor: m?.tomadaPor ?? "",
+    codigoLaboratorio: m?.codigoLaboratorio ? String(m.codigoLaboratorio) : "",
   };
   for (const c of CAMPOS_NUM) f[c] = m?.[c] ?? "";
   return f;
@@ -144,6 +146,7 @@ export default function MuestraAguaModal({
       radicado: form.radicado.trim() || null,
       puntoId: Number(form.puntoId),
       tomadaPor: form.tomadaPor.trim() || null,
+      codigoLaboratorio: form.codigoLaboratorio.trim() ? Number(form.codigoLaboratorio) : null,
     };
     for (const c of CAMPOS_NUM) datos[c] = limpiar(c, form[c]);
 
@@ -381,7 +384,8 @@ export default function MuestraAguaModal({
                         </button>
                       )}
                     </label>
-                    {campo("Tomada por", "tomadaPor", { className: "sm:col-span-3" })}
+                    {campo("Tomada por", "tomadaPor", { className: "sm:col-span-2" })}
+                    {campo("Código del laboratorio", "codigoLaboratorio", { ayuda: "Vacío = el de la configuración" })}
                   </div>
                 </section>
 
