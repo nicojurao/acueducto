@@ -37,6 +37,15 @@ export function nombreCortoPunto(nombre: string): string {
   return nombre.split(" – ")[0].trim();
 }
 
+// ¿El punto estaba vigente ese día? (fechas AAAA-MM-DD; null en un extremo = sin límite por ese lado). Sin fecha no
+// hay restricción. Mismo criterio que backend/src/lib/calidadAgua/extraccion/puntos.ts.
+export function puntoVigenteEn(p: { vigenteDesde: string | null; vigenteHasta: string | null }, fecha: string): boolean {
+  if (!fecha) return true;
+  if (p.vigenteDesde && p.vigenteDesde.slice(0, 10) > fecha) return false;
+  if (p.vigenteHasta && p.vigenteHasta.slice(0, 10) < fecha) return false;
+  return true;
+}
+
 // Número con coma decimal y sin ceros sobrantes: "1.10" → "1,1", "85.7142" → "85,71". "—" si no hay valor.
 export function fmtNum(valor: string | number | null | undefined, maxDecimales = 2): string {
   if (valor === null || valor === undefined || valor === "") return "—";

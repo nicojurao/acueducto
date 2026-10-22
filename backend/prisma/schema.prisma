@@ -1257,11 +1257,21 @@ model Suspension {
 
 // Catálogo de puntos de muestreo. NSPM es el número que la SUI le da al punto; codigoPuntoIns es el
 // "Código Punto" que imprime el informe del INS (formato B) y sirve para reconocer el punto solo.
+//
+// Los puntos pueden cambiar de un año a otro (otros puntos, otros NSPM): es UN catálogo para todos los años, y cada
+// punto tiene su vigencia. Las muestras guardan su punto para siempre, así que un punto viejo conserva su histórico.
+// Si un punto se MUDA, no se edita su ubicación (el histórico pasaría a mostrar el lugar nuevo): se cierra su vigencia
+// y se crea otro con su propio NSPM, como hace el SUI.
 model PuntoMuestreo {
   id             Int      @id @default(autoincrement())
   nspm           Int      @unique
   nombre         String
   codigoPuntoIns Int?
+  // Desde / hasta cuándo se muestrea en este punto (null = sin límite por ese lado). Sirve para ofrecer los puntos
+  // que corresponden a la FECHA de cada muestra y para reconocer el punto correcto de un informe.
+  vigenteDesde   DateTime? @db.Date
+  vigenteHasta   DateTime? @db.Date
+  // "En uso hoy": solo controla qué se ofrece al registrar muestras nuevas sin fecha de por medio.
   activo         Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

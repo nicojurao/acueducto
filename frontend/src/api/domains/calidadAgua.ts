@@ -12,9 +12,20 @@ export interface PuntoMuestreo {
   nspm: number;
   nombre: string;
   codigoPuntoIns: number | null;
+  // Los puntos cambian de un año a otro: cada uno tiene su vigencia (null = sin límite por ese lado).
+  vigenteDesde: string | null;
+  vigenteHasta: string | null;
   activo: boolean;
   _count?: { muestras: number };
 }
+
+export type PuntoInput = {
+  nspm: number;
+  nombre: string;
+  codigoPuntoIns: number | null;
+  vigenteDesde: string | null;
+  vigenteHasta: string | null;
+};
 
 export interface ConfigCalidadAgua {
   codigoLaboratorio: number;
@@ -195,7 +206,8 @@ export interface DashboardCalidadAgua {
   puntoId: number | null;
   aniosDisponibles: number[];
   ultimoAnioConDatos: number | null;
-  puntos: { id: number; nspm: number; nombre: string; activo: boolean }[];
+  // los puntos con muestras confirmadas en ESE año (cambian de un año a otro)
+  puntos: { id: number; nspm: number; nombre: string; activo: boolean; vigenteDesde: string | null; vigenteHasta: string | null }[];
   limites: { ph: { min: number; max: number }; cloroResidual: { min: number; max: number } };
   tarjetas: {
     muestrasAnio: number;
@@ -253,10 +265,11 @@ const qs = (obj: Record<string, string | number | undefined | null>) => {
 const base = "/api/calidad-agua";
 
 export const calidadAguaApi = {
-  puntos: () => request<PuntoMuestreo[]>(`${base}/puntos`),
-  crearPunto: (data: { nspm: number; nombre: string; codigoPuntoIns?: number | null }) =>
+  // anio: solo los puntos de ese año (con muestras en él o con vigencia que lo toque).
+  puntos: (anio?: number) => request<PuntoMuestreo[]>(`${base}/puntos${anio ? `?anio=${anio}` : ""}`),
+  crearPunto: (data: PuntoInput) =>
     request<PuntoMuestreo>(`${base}/puntos`, { method: "POST", body: JSON.stringify(data) }),
-  actualizarPunto: (id: number, data: Partial<{ nspm: number; nombre: string; codigoPuntoIns: number | null; activo: boolean }>) =>
+  actualizarPunto: (id: number, data: Partial<PuntoInput & { activo: boolean }>) =>
     request<PuntoMuestreo>(`${base}/puntos/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   eliminarPunto: (id: number) => request<void>(`${base}/puntos/${id}`, { method: "DELETE" }),
 

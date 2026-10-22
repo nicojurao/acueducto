@@ -55,7 +55,7 @@ export function extraerDeTexto(texto: string, paginas: number, puntos: PuntoCata
   if (!formato) return vacia(paginas, "No se reconoció el formato del informe: ingrese los datos a mano");
 
   const r = formato === "A" ? parsearFormatoA(texto) : parsearFormatoB(texto);
-  const punto = resolverPunto(puntos, r);
+  const punto = resolverPunto(puntos, { codigoPuntoIns: r.codigoPuntoIns, puntoTexto: r.puntoTexto, fecha: r.campos.fechaToma.valor });
   const advertencias = [...r.advertencias];
   if (punto.motivo) advertencias.push(punto.motivo);
 

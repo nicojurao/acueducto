@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { detectarFormato, extraerDePdf, extraerDeTexto } from "./extraer.js";
 import { parsearFormatoA } from "./formatoA.js";
 import { parsearFormatoB } from "./formatoB.js";
-import { resolverPunto } from "./puntos.js";
+import { resolverPunto, vigenteEn } from "./puntos.js";
 import { esEscaneado, interpretarResultado, textoPdf } from "./texto.js";
 import type { PuntoCatalogo } from "./tipos.js";
 
@@ -257,5 +257,86 @@ describe.skipIf(!hayPoppler())("lectura de PDF con poppler", () => {
 
   it("rechaza un archivo que no es PDF", async () => {
     await expect(textoPdf(Buffer.from("esto no es un pdf"))).rejects.toThrow(/PDF/);
+  });
+});
+
+// ── Puntos que cambian de un año a otro ─────────────────────────────────────────────────────────
+describe("resolverPunto con vigencia (los puntos cambian por año)", () => {
+  const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
+  // 2025-2026: ICBF (NSPM 100). Desde 2027 se muestrea en otro grifo del mismo sitio: NSPM nuevo (200) y el INS le
+  // reasigna el MISMO código 3500 al punto nuevo. Un punto de 2024 que hoy está cerrado e inactivo (NSPM 50).
+  const POR_ANIOS: PuntoCatalogo[] = [
+    { id: 10, nspm: 50, nombre: "Barrio El Progreso – tanque viejo, grifo externo", codigoPuntoIns: 2100, activo: false, vigenteDesde: d("2023-01-01"), vigenteHasta: d("2024-12-31") },
+    { id: 11, nspm: 100, nombre: "Avenida San Francisco – ICBF, grifo externo", codigoPuntoIns: 3500, activo: false, vigenteDesde: d("2025-01-01"), vigenteHasta: d("2026-12-31") },
+    { id: 12, nspm: 200, nombre: "Avenida San Francisco – ICBF, grifo del patio", codigoPuntoIns: 3500, activo: true, vigenteDesde: d("2027-01-01"), vigenteHasta: null },
+  ];
+
+  it("el mismo código del INS se resuelve al punto que estaba vigente en la fecha de la muestra", () => {
+    expect(resolverPunto(POR_ANIOS, { codigoPuntoIns: 3500, puntoTexto: null, fecha: "2025-06-10" })).toEqual({ puntoId: 11, confianza: "alta" });
+    expect(resolverPunto(POR_ANIOS, { codigoPuntoIns: 3500, puntoTexto: null, fecha: "2027-03-02" })).toEqual({ puntoId: 12, confianza: "alta" });
+  });
+
+  it("los extremos de la vigencia son inclusivos", () => {
+    expect(resolverPunto(POR_ANIOS, { codigoPuntoIns: 3500, puntoTexto: null, fecha: "2026-12-31" }).puntoId).toBe(11);
+    expect(resolverPunto(POR_ANIOS, { codigoPuntoIns: 3500, puntoTexto: null, fecha: "2027-01-01" }).puntoId).toBe(12);
+  });
+
+  it("un informe viejo se asocia a un punto de hoy «inactivo»: se busca por vigencia, no por activo", () => {
+    expect(resolverPunto(POR_ANIOS, { codigoPuntoIns: null, puntoTexto: "BARRIO EL PROGRESO TANQUE VIEJO GRIFO EXTERNO", fecha: "2024-05-05" })).toEqual({ puntoId: 10, confianza: "baja" });
+  });
+
+  it("por nombre, entre dos puntos parecidos gana el que estaba vigente ese año", () => {
+    const texto = "AVENIDA SAN FRANCISCO ICBF GRIFO";
+    expect(resolverPunto(POR_ANIOS, { codigoPuntoIns: null, puntoTexto: texto, fecha: "2025-09-01" }).puntoId).toBe(11);
+    expect(resolverPunto(POR_ANIOS, { codigoPuntoIns: null, puntoTexto: texto, fecha: "2028-01-15" }).puntoId).toBe(12);
+  });
+
+  it("sin fecha solo se consideran los puntos activos", () => {
+    expect(resolverPunto(POR_ANIOS, { codigoPuntoIns: 3500, puntoTexto: null }).puntoId).toBe(12);
+  });
+
+  it("un código que existe pero no estaba vigente ese día se sugiere con baja confianza y un aviso", () => {
+    const soloViejo = POR_ANIOS.filter((p) => p.id === 11);
+    const r = resolverPunto(soloViejo, { codigoPuntoIns: 3500, puntoTexto: null, fecha: "2028-02-02" });
+    expect(r).toMatchObject({ puntoId: 11, confianza: "baja" });
+    expect(r.motivo).toMatch(/no estaba vigente/);
+  });
+
+  it("si no hay ningún punto vigente en esa fecha, lo dice (hay que crear el punto)", () => {
+    const cerrados = POR_ANIOS.filter((p) => p.id !== 12);
+    const r = resolverPunto(cerrados, { codigoPuntoIns: null, puntoTexto: null, fecha: "2030-01-01" });
+    expect(r.puntoId).toBeNull();
+    expect(r.motivo).toMatch(/No hay puntos vigentes/);
+  });
+
+  it("dos puntos vigentes con el mismo nombre no se desempatan al azar", () => {
+    const iguales: PuntoCatalogo[] = [
+      { id: 1, nspm: 1, nombre: "Barrio Centro – tanque principal", codigoPuntoIns: null, activo: true, vigenteDesde: null, vigenteHasta: null },
+      { id: 2, nspm: 2, nombre: "Barrio Centro – tanque principal", codigoPuntoIns: null, activo: true, vigenteDesde: null, vigenteHasta: null },
+    ];
+    expect(resolverPunto(iguales, { codigoPuntoIns: null, puntoTexto: "BARRIO CENTRO TANQUE PRINCIPAL", fecha: "2026-01-01" }).puntoId).toBeNull();
+  });
+
+  it("el informe completo usa la fecha de toma extraída para elegir el punto", () => {
+    // El formato B trae «Código Punto: 3500» y fecha de toma 2025/05/28: con dos puntos que comparten ese código,
+    // el vigente en 2025 es el 11, no el 12 (que arranca en 2027).
+    const e = extraerDeTexto(B, 2, POR_ANIOS);
+    expect(e.puntoId).toBe(11);
+    expect(e.puntoConfianza).toBe("alta");
+  });
+});
+
+describe("vigenteEn", () => {
+  const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
+  it("sin fecha o sin límites, siempre vigente", () => {
+    expect(vigenteEn({ vigenteDesde: null, vigenteHasta: null }, "2030-01-01")).toBe(true);
+    expect(vigenteEn({ vigenteDesde: d("2030-01-01"), vigenteHasta: null }, null)).toBe(true);
+  });
+  it("respeta desde y hasta", () => {
+    const p = { vigenteDesde: d("2025-01-01"), vigenteHasta: d("2025-12-31") };
+    expect(vigenteEn(p, "2024-12-31")).toBe(false);
+    expect(vigenteEn(p, "2025-01-01")).toBe(true);
+    expect(vigenteEn(p, "2025-12-31")).toBe(true);
+    expect(vigenteEn(p, "2026-01-01")).toBe(false);
   });
 });

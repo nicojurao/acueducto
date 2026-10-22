@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ExternalLink, FileText, Paperclip, Trash2, X } from "lucide-react";
+import { AlertTriangle, ExternalLink, FileText, Paperclip, Plus, Trash2, X } from "lucide-react";
 import { api, urlFoto, CargaPdf, MuestraAgua, MuestraAguaInput, MuestraArchivo, NombreCampoExtraido, PuntoMuestreo } from "../../api/client";
 import { useToast } from "../../contexts/ToastContext";
 import { useConfirm } from "../ConfirmModal";
 import { useCierreAnimado } from "../../lib/useCierreAnimado";
 import { inputClass } from "../../lib/ui";
 import { validarDocumento } from "../../lib/validarDocumento";
-import { avisoFueraDeNorma, nombreCortoPunto } from "../../lib/calidadAguaNiveles";
+import { avisoFueraDeNorma, nombreCortoPunto, puntoVigenteEn } from "../../lib/calidadAguaNiveles";
+import PuntoModal from "./PuntoModal";
 
 const ORIGEN_LABELS: Record<string, string> = {
   texto_pdf: "Texto del PDF",
@@ -48,7 +49,8 @@ function formDesde(m: MuestraAgua | null, puntos: PuntoMuestreo[], carga: CargaP
     fechaRecepcion: m?.fechaRecepcion?.slice(0, 10) ?? "",
     codigoMuestra: m?.codigoMuestra ?? "",
     radicado: m?.radicado ?? "",
-    puntoId: String(m?.puntoId ?? puntos.find((p) => p.activo)?.id ?? ""),
+    // una muestra nueva a mano arranca sin punto, salvo que haya un único punto activo (los puntos cambian por año)
+    puntoId: String(m?.puntoId ?? (puntos.filter((p) => p.activo).length === 1 ? puntos.find((p) => p.activo)!.id : "")),
     tomadaPor: m?.tomadaPor ?? "",
   };
   for (const c of CAMPOS_NUM) f[c] = m?.[c] ?? "";
@@ -75,6 +77,7 @@ export default function MuestraAguaModal({
   puedeEditar,
   onClose,
   onCambio,
+  onPuntoCreado,
 }: {
   muestra: MuestraAgua | null;
   carga?: CargaPdf | null;
@@ -82,6 +85,8 @@ export default function MuestraAguaModal({
   puedeEditar: boolean;
   onClose: () => void;
   onCambio: () => void;
+  // para que quien abrió el modal sume a su lista el punto que se creó desde acá
+  onPuntoCreado?: (p: PuntoMuestreo) => void;
 }) {
   const { saliendo, cerrar } = useCierreAnimado(onClose);
   const { mostrar, mostrarError } = useToast();
@@ -92,6 +97,9 @@ export default function MuestraAguaModal({
   const [verificado, setVerificado] = useState(false);
   const [archivos, setArchivos] = useState<MuestraArchivo[]>([]);
   const [subiendoArchivo, setSubiendoArchivo] = useState(false);
+  // Los puntos cambian por año: se pueden crear desde acá (típico al empezar un año, cuando el PDF trae un punto nuevo).
+  const [listaPuntos, setListaPuntos] = useState<PuntoMuestreo[]>(puntos);
+  const [creandoPunto, setCreandoPunto] = useState(false);
   const revision = carga !== null;
   const soloLectura = !puedeEditar;
   const set = (campo: string, valor: string) => setForm((f) => ({ ...f, [campo]: valor }));
@@ -251,6 +259,8 @@ export default function MuestraAguaModal({
 
   const falta = (nombre: string) => !soloLectura && !revision && form[nombre] === "";
   const nPunto = notaPunto();
+  const puntoSeleccionado = listaPuntos.find((p) => String(p.id) === form.puntoId);
+  const puntoFueraDeVigencia = !!puntoSeleccionado && !!form.fechaToma && !puntoVigenteEn(puntoSeleccionado, form.fechaToma);
 
   return (
     <>
@@ -330,19 +340,45 @@ export default function MuestraAguaModal({
                         <option value="" disabled hidden>
                           Seleccionar...
                         </option>
-                        {puntos
-                          .filter((p) => p.activo || String(p.id) === form.puntoId)
-                          .map((p) => (
+                        {/* Los puntos que corresponden a la FECHA de la muestra van primero; el resto (de otros años) se puede
+                            elegir igual, con un aviso — así se puede cargar un año viejo cuyos puntos hoy ya no están en uso. */}
+                        {(() => {
+                          const vigentes = listaPuntos.filter((p) => (form.fechaToma ? puntoVigenteEn(p, form.fechaToma) : p.activo));
+                          const otros = listaPuntos.filter((p) => !vigentes.includes(p));
+                          const opcion = (p: PuntoMuestreo) => (
                             <option key={p.id} value={p.id}>
-                              {nombreCortoPunto(p.nombre)} ({p.nspm}){p.activo ? "" : " — inactivo"}
+                              {nombreCortoPunto(p.nombre)} ({p.nspm})
                             </option>
-                          ))}
+                          );
+                          return (
+                            <>
+                              {form.fechaToma ? (
+                                <optgroup label={`Vigentes el ${form.fechaToma.split("-").reverse().join("/")}`}>{vigentes.map(opcion)}</optgroup>
+                              ) : (
+                                vigentes.map(opcion)
+                              )}
+                              {otros.length > 0 && <optgroup label="Otros puntos (fuera de vigencia en esa fecha)">{otros.map(opcion)}</optgroup>}
+                            </>
+                          );
+                        })()}
                       </select>
                       {nPunto && (
                         <span className="flex items-center gap-1 text-[11px] font-normal text-yellow-800 dark:text-yellow-300">
                           <AlertTriangle className="h-3 w-3 shrink-0" />
                           {nPunto}
                         </span>
+                      )}
+                      {puntoFueraDeVigencia && (
+                        <span className="flex items-center gap-1 text-[11px] font-normal text-amber-700 dark:text-amber-400">
+                          <AlertTriangle className="h-3 w-3 shrink-0" />
+                          Este punto no estaba vigente en la fecha de la muestra
+                        </span>
+                      )}
+                      {puedeEditar && !muestra && (
+                        <button type="button" onClick={() => setCreandoPunto(true)} className="inline-flex items-center gap-1 self-start text-[11px] font-medium text-brand-600 hover:underline dark:text-brand-400">
+                          <Plus className="h-3 w-3" />
+                          Crear un punto nuevo
+                        </button>
                       )}
                     </label>
                     {campo("Tomada por", "tomadaPor", { className: "sm:col-span-3" })}
@@ -463,6 +499,22 @@ export default function MuestraAguaModal({
         </div>
       </div>
       {modal}
+      {creandoPunto && (
+        <PuntoModal
+          punto={null}
+          inicial={{
+            nombre: carga?.extraccion.puntoTexto ?? "",
+            codigoPuntoIns: carga?.extraccion.codigoPuntoIns ?? null,
+            vigenteDesde: form.fechaToma ? `${form.fechaToma.slice(0, 4)}-01-01` : undefined,
+          }}
+          onClose={() => setCreandoPunto(false)}
+          onGuardado={(p) => {
+            setListaPuntos((l) => [...l, p].sort((a, b) => a.nspm - b.nspm));
+            set("puntoId", String(p.id));
+            onPuntoCreado?.(p);
+          }}
+        />
+      )}
     </>
   );
 }

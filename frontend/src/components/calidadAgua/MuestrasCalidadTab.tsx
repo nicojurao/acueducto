@@ -34,9 +34,21 @@ export default function MuestrasCalidadTab({ puedeEditar, onCambio }: { puedeEdi
   const [revisando, setRevisando] = useState<CargaPdf | null>(null);
   const peticion = useRef(0);
 
+  // Todos los puntos (para el formulario: una muestra puede ser de cualquier año) y, aparte, los del año elegido en el filtro.
+  const [puntosFiltro, setPuntosFiltro] = useState<PuntoMuestreo[]>([]);
   useEffect(() => {
     api.calidadAgua.puntos().then(setPuntos).catch((err) => mostrarError(err, "cargar los puntos de muestreo"));
   }, []);
+  useEffect(() => {
+    api.calidadAgua
+      .puntos(anio || undefined)
+      .then((l) => {
+        setPuntosFiltro(l);
+        // el punto elegido puede no existir en el año nuevo
+        setPuntoId((actual) => (actual && !l.some((p) => p.id === actual) ? "" : actual));
+      })
+      .catch(() => setPuntosFiltro([]));
+  }, [anio, puntos.length]);
 
   // PDF ya leídos que esperan que alguien revise lo extraído y lo confirme (no cuentan como muestras todavía).
   function cargarPendientes(): Promise<CargaPdf[]> {
@@ -118,7 +130,7 @@ export default function MuestrasCalidadTab({ puedeEditar, onCambio }: { puedeEdi
         </select>
         <select aria-label="Punto de muestreo" value={puntoId} onChange={(e) => setPuntoId(e.target.value ? Number(e.target.value) : "")} className={`${inputClass} max-w-[14rem]`}>
           <option value="">Todos los puntos</option>
-          {puntos.map((p) => (
+          {puntosFiltro.map((p) => (
             <option key={p.id} value={p.id}>
               {nombreCortoPunto(p.nombre)} ({p.nspm})
             </option>
@@ -277,6 +289,7 @@ export default function MuestrasCalidadTab({ puedeEditar, onCambio }: { puedeEdi
           puntos={puntos}
           puedeEditar={puedeEditar}
           onClose={() => setRevisando(null)}
+          onPuntoCreado={(p) => setPuntos((l) => [...l, p])}
           onCambio={() => {
             cargar();
             cargarPendientes();
@@ -291,6 +304,7 @@ export default function MuestrasCalidadTab({ puedeEditar, onCambio }: { puedeEdi
           puntos={puntos}
           puedeEditar={puedeEditar}
           onClose={() => setAbierta(null)}
+          onPuntoCreado={(p) => setPuntos((l) => [...l, p])}
           onCambio={() => {
             cargar();
             onCambio();

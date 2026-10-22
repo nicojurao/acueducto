@@ -43,6 +43,8 @@ export default function DashboardCalidadAgua({ onGenerarCsv }: { onGenerarCsv: (
         primeraCarga.current = false;
         setDatos(d);
         if (anio === undefined) setAnio(d.anio);
+        // Los puntos cambian por año: si el punto elegido no tiene muestras en este año, se quita el filtro.
+        if (puntoId !== null && !d.puntos.some((p) => p.id === puntoId)) setPuntoId(null);
       })
       .catch((err) => id === peticion.current && mostrarError(err, "cargar el dashboard de calidad de agua"))
       .finally(() => id === peticion.current && setCargando(false));

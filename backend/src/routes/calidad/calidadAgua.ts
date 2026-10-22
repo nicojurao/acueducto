@@ -194,8 +194,30 @@ const hoyColombia = () => new Date(`${fechaArchivoColombia()}T00:00:00.000Z`);
 
 // ── Puntos de muestreo ──────────────────────────────────────────────────────────────────────────
 
-calidadAguaRouter.get("/puntos", async (_req, res) => {
+// Sin `anio`: todo el catálogo. Con `anio`: los puntos de ESE año — los que tienen muestras en él o cuya vigencia
+// declarada lo toca (un punto sin ninguna fecha de vigencia solo cuenta si tiene muestras ese año: de otro modo
+// aparecería en todos los años, incluso en los anteriores a que existiera).
+calidadAguaRouter.get("/puntos", async (req, res) => {
+  const anio = req.query.anio ? Number(req.query.anio) : undefined;
+  let where: Prisma.PuntoMuestreoWhereInput | undefined;
+  if (anio && Number.isInteger(anio)) {
+    const { gte: inicio } = rangoAnio(anio);
+    const fin = new Date(Date.UTC(anio, 11, 31));
+    where = {
+      OR: [
+        { muestras: { some: { fechaToma: rangoAnio(anio) } } },
+        {
+          AND: [
+            { OR: [{ vigenteDesde: { not: null } }, { vigenteHasta: { not: null } }] },
+            { OR: [{ vigenteDesde: null }, { vigenteDesde: { lte: fin } }] },
+            { OR: [{ vigenteHasta: null }, { vigenteHasta: { gte: inicio } }] },
+          ],
+        },
+      ],
+    };
+  }
   const puntos = await prisma.puntoMuestreo.findMany({
+    where,
     orderBy: { nspm: "asc" },
     include: { _count: { select: { muestras: true } } },
   });
@@ -222,8 +244,21 @@ function datosDePunto(body: any, creando: boolean) {
       data.codigoPuntoIns = codigo;
     }
   }
+  for (const [campo, etiqueta] of [
+    ["vigenteDesde", "La vigencia desde"],
+    ["vigenteHasta", "La vigencia hasta"],
+  ] as const) {
+    if (body[campo] === undefined) continue;
+    data[campo] = body[campo] === null || body[campo] === "" ? null : fechaDia(body[campo], etiqueta);
+  }
   if (body.activo !== undefined) data.activo = Boolean(body.activo);
   return data;
+}
+
+function validarVigencia(desde: unknown, hasta: unknown) {
+  if (desde instanceof Date && hasta instanceof Date && hasta < desde) {
+    throw new ErrorEntrada("La vigencia termina antes de empezar: revise las fechas");
+  }
 }
 
 function errorPunto(res: Response, err: unknown): boolean {
@@ -240,7 +275,9 @@ function errorPunto(res: Response, err: unknown): boolean {
 
 calidadAguaRouter.post("/puntos", async (req, res) => {
   try {
-    const punto = await prisma.puntoMuestreo.create({ data: datosDePunto(req.body, true) as any });
+    const data = datosDePunto(req.body, true);
+    validarVigencia(data.vigenteDesde, data.vigenteHasta);
+    const punto = await prisma.puntoMuestreo.create({ data: data as any });
     res.status(201).json(punto);
   } catch (err) {
     if (!errorPunto(res, err)) throw err;
@@ -252,7 +289,12 @@ calidadAguaRouter.put("/puntos/:id", async (req, res) => {
   const existente = await prisma.puntoMuestreo.findUnique({ where: { id } });
   if (!existente) return res.status(404).json({ error: "Punto no encontrado" });
   try {
-    const punto = await prisma.puntoMuestreo.update({ where: { id }, data: datosDePunto(req.body, false) as any });
+    const data = datosDePunto(req.body, false);
+    validarVigencia(
+      data.vigenteDesde !== undefined ? data.vigenteDesde : existente.vigenteDesde,
+      data.vigenteHasta !== undefined ? data.vigenteHasta : existente.vigenteHasta
+    );
+    const punto = await prisma.puntoMuestreo.update({ where: { id }, data: data as any });
     res.json(punto);
   } catch (err) {
     if (!errorPunto(res, err)) throw err;
@@ -424,7 +466,13 @@ calidadAguaRouter.get("/dashboard", async (req, res) => {
     prisma.exportacionSui.findMany({ where: { anio }, orderBy: { generadaEn: "desc" } }),
     prisma.muestraAgua.aggregate({ where: { estado: "confirmada" }, _min: { fechaToma: true }, _max: { fechaToma: true } }),
     prisma.muestraAgua.count({ where: { estado: "borrador" } }),
-    prisma.puntoMuestreo.findMany({ orderBy: { nspm: "asc" }, select: { id: true, nspm: true, nombre: true, activo: true } }),
+    // Solo los puntos con muestras confirmadas en ESE año (en 2024 no se ofrecen los puntos de 2026 ni al revés);
+    // ignora el filtro de punto para que se pueda cambiar de punto sin recargar la lista.
+    prisma.puntoMuestreo.findMany({
+      where: { muestras: { some: { estado: "confirmada", fechaToma: rangoAnio(anio) } } },
+      orderBy: { nspm: "asc" },
+      select: { id: true, nspm: true, nombre: true, activo: true, vigenteDesde: true, vigenteHasta: true },
+    }),
   ]);
 
   const ultimaPorMes = new Map<number, Date>();

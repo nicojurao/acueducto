@@ -59,4 +59,13 @@ export function camposVacios(): Campos {
   return Object.fromEntries(CAMPOS_EXTRAIDOS.map((c) => [c, { valor: null, confianza: "alta" as Confianza }])) as Campos;
 }
 
-export type PuntoCatalogo = { id: number; nspm: number; nombre: string; codigoPuntoIns: number | null; activo: boolean };
+export type PuntoCatalogo = {
+  id: number;
+  nspm: number;
+  nombre: string;
+  codigoPuntoIns: number | null;
+  activo: boolean;
+  // vigencia del punto (null = sin límite por ese lado)
+  vigenteDesde?: Date | null;
+  vigenteHasta?: Date | null;
+};

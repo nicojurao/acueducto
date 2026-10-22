@@ -52,7 +52,7 @@ async function procesarArchivo(archivo: Express.Multer.File, usuarioId: number):
       return { nombre, estado: "error", mensaje: `Tiene ${paginas} páginas: los informes de laboratorio tienen 1 o 2 (máximo ${MAX_PAGINAS})` };
     }
 
-    const puntos = await prisma.puntoMuestreo.findMany({ select: { id: true, nspm: true, nombre: true, codigoPuntoIns: true, activo: true } });
+    const puntos = await prisma.puntoMuestreo.findMany({ select: { id: true, nspm: true, nombre: true, codigoPuntoIns: true, activo: true, vigenteDesde: true, vigenteHasta: true } });
     const extraccion = await extraerDePdf(archivo.buffer, puntos, { ocr: ocrPdf });
     const codigo = extraccion.campos.codigoMuestra.valor;
     const radicado = extraccion.campos.radicado.valor;
