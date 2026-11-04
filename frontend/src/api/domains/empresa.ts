@@ -15,6 +15,7 @@ export interface EmpresaCompleta {
   daneDepartamento: string;
   daneMunicipio: string;
   daneCentroPoblado: string;
+  nush: string;
   glnGs1: string;
   dominioOperativo: string;
   dominioPqrs: string;

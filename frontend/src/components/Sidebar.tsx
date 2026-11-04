@@ -22,6 +22,7 @@ import {
   Calculator,
   Ban,
   FlaskConical,
+  Siren,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -60,8 +61,14 @@ const entradas: Entrada[] = [
     permiso: ["contabilidad_ver", "contabilidad_avanzado"],
   },
   {
+    to: "/interrupciones",
+    label: "Suspensiones del servicio",
+    icon: Siren,
+    permiso: ["interrupciones_ver", "interrupciones_avanzado"],
+  },
+  {
     to: "/suspensiones",
-    label: "Suspensión del servicio",
+    label: "Suspensión por mora",
     icon: Ban,
     permiso: ["suspensiones_ver", "suspensiones_avanzado"],
   },

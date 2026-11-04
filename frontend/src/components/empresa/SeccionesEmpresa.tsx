@@ -164,6 +164,15 @@ export function SeccionCatastral({ valores, onChange }: Props<keyof FormularioEm
           <input value={valores.daneCentroPoblado} onChange={(e) => onChange("daneCentroPoblado", e.target.value)} placeholder="000" className={inputClass} />
         </Campo>
       </div>
+      <Campo etiqueta="NUSH (código del sistema en el SUI)">
+        <input
+          value={valores.nush}
+          onChange={(e) => onChange("nush", e.target.value.replace(/\D/g, ""))}
+          inputMode="numeric"
+          placeholder="Solo dígitos. Va en el archivo de suspensiones del servicio"
+          className={inputClass}
+        />
+      </Campo>
       <Campo etiqueta="GLN de GS1 Colombia (opcional)">
         <input value={valores.glnGs1} onChange={(e) => onChange("glnGs1", e.target.value)} placeholder="Solo si hay convenio de recaudo bancario" className={inputClass} />
       </Campo>

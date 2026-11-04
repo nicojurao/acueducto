@@ -133,7 +133,7 @@ export default function SuspensionesPage() {
     <div className="p-4 sm:p-6">
       <div className="mb-4 flex items-center gap-2">
         <ShieldAlert className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-        <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">Suspensión del servicio</h1>
+        <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">Suspensión por mora</h1>
       </div>
 
       {puedeGestionar && (

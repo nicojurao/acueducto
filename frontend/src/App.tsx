@@ -54,6 +54,7 @@ const FacturacionPage = lazy(() => import("./pages/FacturacionPage"));
 const PqrsPage = lazy(() => import("./pages/PqrsPage"));
 const ContabilidadPage = lazy(() => import("./pages/ContabilidadPage"));
 const SuspensionesPage = lazy(() => import("./pages/SuspensionesPage"));
+const InterrupcionesPage = lazy(() => import("./pages/InterrupcionesPage"));
 const DocumentosSgcPage = lazy(() => import("./pages/DocumentosSgcPage"));
 const SetupWizardPage = lazy(() => import("./pages/SetupWizardPage"));
 
@@ -171,6 +172,14 @@ function AppShell() {
               element={
                 <RutaProtegida permiso={["suspensiones_ver", "suspensiones_avanzado"]}>
                   <SuspensionesPage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/interrupciones"
+              element={
+                <RutaProtegida permiso={["interrupciones_ver", "interrupciones_avanzado"]}>
+                  <InterrupcionesPage />
                 </RutaProtegida>
               }
             />

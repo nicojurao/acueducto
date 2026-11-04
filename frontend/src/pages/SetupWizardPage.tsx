@@ -26,6 +26,7 @@ const VACIO: FormularioEmpresa = {
   daneDepartamento: "",
   daneMunicipio: "",
   daneCentroPoblado: "",
+  nush: "",
   glnGs1: "",
   dominioOperativo: "",
   dominioPqrs: "",
