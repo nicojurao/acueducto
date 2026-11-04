@@ -23,6 +23,7 @@ const DEFAULTS: Omit<Empresa, "id" | "updatedAt"> = {
   daneDepartamento: "",
   daneMunicipio: "",
   daneCentroPoblado: "",
+  nush: "",
   glnGs1: "",
   dominioOperativo: "",
   dominioPqrs: "",

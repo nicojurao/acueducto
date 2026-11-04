@@ -19,7 +19,7 @@ const upload = multer({
 // wizard guarda paso a paso, no todo de una vez.
 const CAMPOS_TEXTO = [
   "nit", "nitDv", "nombre", "nombreCorto", "direccion", "sitioWeb", "email", "telefonos",
-  "colorMarca", "daneDepartamento", "daneMunicipio", "daneCentroPoblado", "glnGs1",
+  "colorMarca", "daneDepartamento", "daneMunicipio", "daneCentroPoblado", "nush", "glnGs1",
   "dominioOperativo", "dominioPqrs", "dominioCalidad", "smtpHost", "smtpUser", "smtpPass", "smtpFrom",
 ] as const;
 

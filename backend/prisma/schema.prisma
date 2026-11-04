@@ -96,6 +96,7 @@ model Barrio {
   zona         String       @default("urbano")
   createdAt    DateTime     @default(now())
   suscriptores Suscriptor[]
+  interrupciones InterrupcionBarrio[]
 }
 
 // Catálogo de estratos (1, 2, 3, 4, Comercial, Oficial), editable desde la pestaña de
@@ -324,6 +325,7 @@ model Usuario {
   archivosMuestraAgua MuestraArchivo[]
   exportacionesSui ExportacionSui[]
   cargasPdfSubidas CargaPdf[]
+  interrupcionesCreadas InterrupcionServicio[]
 }
 
 // Un renglón por cada login exitoso, para auditoría. Cada login trae un "jti" propio (id
@@ -940,6 +942,9 @@ model Empresa {
   daneDepartamento  String    @default("")
   daneMunicipio     String    @default("")
   daneCentroPoblado String    @default("")
+  // NUSH: el código con que el SUI identifica el sistema de la entidad. Va en la columna `nush` del
+  // archivo de suspensiones del servicio (ver lib/interrupciones.ts).
+  nush              String    @default("")
   glnGs1            String    @default("")
   // Dominios reales del despliegue — de estos depende qué app se muestra por hostname, los links
   // de seguimiento en los correos de PQRS, y la whitelist de CORS.
@@ -1248,6 +1253,47 @@ model Suspension {
 
   @@index([suscriptorId])
   @@index([estado])
+}
+
+// Suspensiones (interrupciones) del servicio de acueducto que se reportan al SUI: cortes de agua que
+// afectan a una parte o a toda la red — por mantenimiento, racionamiento, prevención o falla — con su
+// fecha, tipo, cuántos suscriptores quedaron sin servicio y cuántas horas duró. NO es la suspensión
+// de un suscriptor por mora (eso es `Suspension`, arriba). Antes se llevaba en una página aparte con
+// su propia base de datos; el archivo para el SUI sale de acá (ver lib/interrupciones.ts).
+model InterrupcionServicio {
+  id            Int      @id @default(autoincrement())
+  fecha         DateTime @db.Date
+  // Códigos del SUI: 1 mantenimiento o reparación con aviso, 2 racionamiento, 3 prevención,
+  // 4 no programada, 5 no oferta del servicio u otros (ver TIPOS_INTERRUPCION).
+  tipo          Int
+  // Suscriptores afectados. Por defecto es la suma de los barrios elegidos, pero se puede corregir a
+  // mano (cuando solo se cortó una parte del barrio, o para respetar lo ya reportado antes).
+  afectados     Int
+  horas         Decimal  @db.Decimal(4, 1)
+  observaciones String?
+  // id que tenía el registro en el sistema anterior, para poder cargar el histórico sin duplicarlo.
+  idLegado      Int?     @unique
+  creadoPorId   Int?
+  creadoPor     Usuario? @relation(fields: [creadoPorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  barrios       InterrupcionBarrio[]
+
+  @@index([fecha])
+}
+
+// Barrios afectados por una suspensión, con cuántos suscriptores tenía cada uno EN ESE MOMENTO: el
+// conteo queda congelado para que un reporte ya enviado no cambie cuando el barrio crezca o se
+// depure después.
+model InterrupcionBarrio {
+  interrupcionId Int
+  interrupcion   InterrupcionServicio @relation(fields: [interrupcionId], references: [id], onDelete: Cascade)
+  barrioId       Int
+  barrio         Barrio               @relation(fields: [barrioId], references: [id])
+  suscriptores   Int
+
+  @@id([interrupcionId, barrioId])
+  @@index([barrioId])
 }
 
 // ── Calidad de agua (Res. 2115 de 2007) ─────────────────────────────────────────────────────────

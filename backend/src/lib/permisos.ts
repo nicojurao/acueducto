@@ -116,13 +116,23 @@ export const PERMISOS = [
   },
   {
     clave: "suspensiones_ver",
-    nombre: "Suspensión del servicio",
-    descripcion: "Ver los avisos y suspensiones del servicio por mora o mutuo acuerdo",
+    nombre: "Suspensión por mora",
+    descripcion: "Ver los avisos y suspensiones por mora o mutuo acuerdo de cada suscriptor",
   },
   {
     clave: "suspensiones_avanzado",
-    nombre: "Suspensión del servicio (avanzado)",
-    descripcion: "Crear avisos, aprobar/ejecutar/reactivar suspensiones del servicio",
+    nombre: "Suspensión por mora (avanzado)",
+    descripcion: "Crear avisos, aprobar/ejecutar/reactivar suspensiones por mora o mutuo acuerdo",
+  },
+  {
+    clave: "interrupciones_ver",
+    nombre: "Suspensiones del servicio",
+    descripcion: "Ver las suspensiones del servicio de acueducto (cortes de agua) y descargar el archivo del SUI",
+  },
+  {
+    clave: "interrupciones_avanzado",
+    nombre: "Suspensiones del servicio (avanzado)",
+    descripcion: "Registrar, editar y borrar suspensiones del servicio",
   },
   {
     clave: "calidad_agua_ver",

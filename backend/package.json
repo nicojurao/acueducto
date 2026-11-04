@@ -14,7 +14,8 @@
     "migrate-uploads-to-minio": "tsx scripts/migrate-uploads-to-minio.ts",
     "comprimir-fotos-inventario": "tsx scripts/comprimir-fotos-inventario.ts",
     "cargar-calidad-agua-historico": "tsx scripts/cargar-calidad-agua-historico.ts",
-    "adjuntar-pdfs-calidad-agua": "tsx scripts/adjuntar-pdfs-calidad-agua.ts"
+    "adjuntar-pdfs-calidad-agua": "tsx scripts/adjuntar-pdfs-calidad-agua.ts",
+    "cargar-interrupciones": "tsx scripts/cargar-interrupciones.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",
