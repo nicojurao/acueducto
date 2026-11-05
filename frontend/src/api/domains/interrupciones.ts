@@ -22,6 +22,20 @@ export interface InterrupcionServicio {
   createdAt: string;
 }
 
+export interface ResumenMes {
+  mes: number; // 1 a 12
+  suspensiones: number;
+  horas: number;
+}
+
+export interface ResumenAnual {
+  anio: number;
+  meses: ResumenMes[];
+  total: { suspensiones: number; horas: number };
+  // años que se pueden elegir, del más reciente al más antiguo
+  anios: number[];
+}
+
 export interface DatosInterrupcion {
   fecha: string;
   tipo: number;
@@ -48,6 +62,7 @@ function query(filtros: FiltrosInterrupciones, extra: Record<string, string> = {
 
 export const interrupcionesApi = {
   barrios: () => request<{ barrios: BarrioConConteo[]; sinBarrio: number; total: number }>("/api/interrupciones/barrios"),
+  resumenAnual: (anio: number) => request<ResumenAnual>(`/api/interrupciones/resumen?anio=${anio}`),
   listar: (filtros: FiltrosInterrupciones, page: number, limit: number) =>
     request<{ data: InterrupcionServicio[]; total: number; page: number; limit: number; resumen: { eventos: number; horas: number } }>(
       `/api/interrupciones${query(filtros, { page: String(page), limit: String(limit) })}`

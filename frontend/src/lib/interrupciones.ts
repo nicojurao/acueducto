@@ -9,23 +9,18 @@ export const TIPOS_INTERRUPCION: { codigo: number; nombre: string; corto: string
 
 export const nombreTipoInterrupcion = (codigo: number): string => TIPOS_INTERRUPCION.find((t) => t.codigo === codigo)?.corto ?? `Tipo ${codigo}`;
 
+export const NOMBRES_MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
 // "2026-09-09" de HOY en la hora del navegador (no en UTC, que de noche ya es el día siguiente).
 export const hoyLocal = (): string => new Date().toLocaleDateString("en-CA");
 
 const aIso = (d: Date): string => d.toLocaleDateString("en-CA");
 
-// Primer y último día de un mes (desplazado `mesesAtras` meses desde hoy).
-export function rangoDelMes(mesesAtras = 0): { desde: string; hasta: string } {
-  const hoy = new Date();
-  return {
-    desde: aIso(new Date(hoy.getFullYear(), hoy.getMonth() - mesesAtras, 1)),
-    hasta: aIso(new Date(hoy.getFullYear(), hoy.getMonth() - mesesAtras + 1, 0)),
-  };
+// Primer y último día de un mes (`mes` de 1 a 12).
+export function rangoDeMes(anio: number, mes: number): { desde: string; hasta: string } {
+  return { desde: aIso(new Date(anio, mes - 1, 1)), hasta: aIso(new Date(anio, mes, 0)) };
 }
 
-export function rangoDelAnio(): { desde: string; hasta: string } {
-  const anio = new Date().getFullYear();
-  return { desde: `${anio}-01-01`, hasta: `${anio}-12-31` };
-}
+export const rangoDelAnio = (anio: number): { desde: string; hasta: string } => ({ desde: `${anio}-01-01`, hasta: `${anio}-12-31` });
 
 export const fmtHoras = (h: number): string => h.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
