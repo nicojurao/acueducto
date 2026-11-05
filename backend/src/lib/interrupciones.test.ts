@@ -7,7 +7,9 @@ import {
   generarCsvInterrupciones,
   nombreArchivoCsv,
   nushEmpresa,
+  aniosParaSelector,
   parsearHoras,
+  resumirPorMes,
   validarDatosInterrupcion,
 } from "./interrupciones.js";
 import { leerVolcadoSuspensiones } from "./interrupcionesVolcado.js";
@@ -59,6 +61,44 @@ describe("archivo para el SUI", () => {
   it("nombra el archivo según el rango", () => {
     expect(nombreArchivoCsv("2026-01-01", "2026-01-31", "2026-11-04")).toBe("suspensiones_2026-01-01_2026-01-31.csv");
     expect(nombreArchivoCsv(undefined, undefined, "2026-11-04")).toBe("suspensiones_todas_2026-11-04.csv");
+  });
+});
+
+describe("resumen por mes", () => {
+  it("cuenta y suma las horas de cada mes, con los 12 meses siempre presentes", () => {
+    const r = resumirPorMes([
+      { fecha: dia("2026-01-05"), horas: 4 },
+      { fecha: dia("2026-01-20"), horas: "2.5" },
+      { fecha: dia("2026-09-09"), horas: { toString: () => "5.0" } },
+      { fecha: dia("2026-12-31"), horas: 1.5 },
+    ]);
+    expect(r).toHaveLength(12);
+    expect(r[0]).toEqual({ mes: 1, suspensiones: 2, horas: 6.5 });
+    expect(r[1]).toEqual({ mes: 2, suspensiones: 0, horas: 0 });
+    expect(r[8]).toEqual({ mes: 9, suspensiones: 1, horas: 5 });
+    expect(r[11]).toEqual({ mes: 12, suspensiones: 1, horas: 1.5 });
+  });
+
+  it("el primer y el último día del mes caen en su mes (sin correrse por la zona horaria)", () => {
+    const r = resumirPorMes([{ fecha: dia("2026-03-01"), horas: 1 }, { fecha: dia("2026-03-31"), horas: 1 }, { fecha: dia("2026-04-01"), horas: 1 }]);
+    expect(r[2].suspensiones).toBe(2);
+    expect(r[3].suspensiones).toBe(1);
+  });
+
+  it("suma horas con décimas sin dejar colas de punto flotante", () => {
+    const r = resumirPorMes([{ fecha: dia("2026-02-01"), horas: 0.1 }, { fecha: dia("2026-02-02"), horas: 0.2 }]);
+    expect(r[1].horas).toBe(0.3);
+  });
+
+  it("sin suspensiones devuelve todo en cero", () => {
+    expect(resumirPorMes([]).every((m) => m.suspensiones === 0 && m.horas === 0)).toBe(true);
+  });
+
+  it("el selector de años va del más reciente al más antiguo e incluye siempre el actual", () => {
+    expect(aniosParaSelector(dia("2025-01-24"), dia("2026-09-15"), 2026)).toEqual([2026, 2025]);
+    expect(aniosParaSelector(null, null, 2026)).toEqual([2026]);
+    expect(aniosParaSelector(dia("2024-05-01"), dia("2025-02-01"), 2026)).toEqual([2026, 2025, 2024]);
+    expect(aniosParaSelector(dia("2026-01-01"), dia("2027-01-01"), 2026)).toEqual([2027, 2026]);
   });
 });
 

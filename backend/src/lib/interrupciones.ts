@@ -79,6 +79,37 @@ export function validarDatosInterrupcion(body: Record<string, unknown>): DatosIn
   return { fecha, tipo, horas, afectados, barrioIds, observaciones: obs === "" ? null : obs.slice(0, 1000) };
 }
 
+// ── Resumen por mes (tarjetas de la pantalla) ───────────────────────────────────────────────────
+
+export interface ResumenMes {
+  mes: number; // 1 a 12
+  suspensiones: number;
+  horas: number;
+}
+
+type FilaParaResumen = { fecha: Date; horas: number | string | { toString(): string } };
+
+// Cuenta las suspensiones y suma las horas de cada mes (siempre devuelve los 12 meses, con ceros
+// donde no hubo). Las fechas son de calendario guardadas a medianoche UTC, así que el mes se lee en UTC.
+export function resumirPorMes(filas: FilaParaResumen[]): ResumenMes[] {
+  const meses: ResumenMes[] = Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, suspensiones: 0, horas: 0 }));
+  for (const f of filas) {
+    const m = meses[f.fecha.getUTCMonth()];
+    m.suspensiones += 1;
+    m.horas += Number(f.horas.toString());
+  }
+  // un solo decimal: evita colas como 0.30000000000000004 al sumar horas con décimas
+  return meses.map((m) => ({ ...m, horas: Math.round(m.horas * 10) / 10 }));
+}
+
+// Años para el selector: desde el de la primera suspensión hasta el de la última, y siempre el actual
+// (para poder registrar la primera del año). Del más reciente al más antiguo.
+export function aniosParaSelector(primera: Date | null, ultima: Date | null, anioActual: number): number[] {
+  const desde = Math.min(primera?.getUTCFullYear() ?? anioActual, anioActual);
+  const hasta = Math.max(ultima?.getUTCFullYear() ?? anioActual, anioActual);
+  return Array.from({ length: hasta - desde + 1 }, (_, i) => hasta - i);
+}
+
 // ── Archivo para el SUI ─────────────────────────────────────────────────────────────────────────
 // Mismo formato que ya se venía subiendo al SUI desde la página anterior (no cambiarlo sin confirmar
 // con el SUI): cabecera `codigo_dane,nush,Fecha,Tipo,Afectados,Horas`, fecha como dd-mm-aaaa, horas

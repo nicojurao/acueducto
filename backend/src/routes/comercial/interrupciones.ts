@@ -6,11 +6,13 @@ import { obtenerEmpresa } from "../../lib/empresaCache.js";
 import { fechaArchivoColombia } from "../../lib/fechaColombia.js";
 import {
   ErrorInterrupcion,
+  aniosParaSelector,
   codigoDaneEmpresa,
   fechaDia,
   generarCsvInterrupciones,
   nombreArchivoCsv,
   nushEmpresa,
+  resumirPorMes,
   validarDatosInterrupcion,
 } from "../../lib/interrupciones.js";
 
@@ -85,6 +87,32 @@ interrupcionesRouter.get("/barrios", async (_req, res) => {
   const lista = barrios.map((b) => ({ id: b.id, nombre: b.nombre, suscriptores: conteo.get(b.id) ?? 0 }));
   const sinBarrio = conteo.get(null) ?? 0;
   res.json({ barrios: lista, sinBarrio, total: lista.reduce((a, b) => a + b.suscriptores, 0) + sinBarrio });
+});
+
+// Pantalla de inicio: cuántas suspensiones hubo en cada mes del año elegido (por defecto el actual) y
+// los años que se pueden elegir. La lista de cada mes se pide aparte, con el rango de fechas del mes.
+interrupcionesRouter.get("/resumen", async (req, res) => {
+  const anioActual = Number(fechaArchivoColombia().slice(0, 4));
+  const pedido = req.query.anio === undefined ? anioActual : Number(req.query.anio);
+  if (!Number.isInteger(pedido) || pedido < 2000 || pedido > 2100) return res.status(400).json({ error: "El año no es válido" });
+
+  const [filas, limites] = await Promise.all([
+    prisma.interrupcionServicio.findMany({
+      where: { fecha: { gte: new Date(Date.UTC(pedido, 0, 1)), lt: new Date(Date.UTC(pedido + 1, 0, 1)) } },
+      select: { fecha: true, horas: true },
+    }),
+    prisma.interrupcionServicio.aggregate({ _min: { fecha: true }, _max: { fecha: true } }),
+  ]);
+  const meses = resumirPorMes(filas);
+  res.json({
+    anio: pedido,
+    meses,
+    total: {
+      suspensiones: filas.length,
+      horas: Math.round(meses.reduce((a, m) => a + m.horas, 0) * 10) / 10,
+    },
+    anios: aniosParaSelector(limites._min.fecha, limites._max.fecha, anioActual),
+  });
 });
 
 interrupcionesRouter.get("/", async (req, res) => {
