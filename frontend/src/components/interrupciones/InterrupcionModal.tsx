@@ -5,8 +5,11 @@ import { useToast } from "../../contexts/ToastContext";
 import { useCierreAnimado } from "../../lib/useCierreAnimado";
 import { inputClass } from "../../lib/ui";
 import { TIPOS_INTERRUPCION, hoyLocal } from "../../lib/interrupciones";
+import BusquedaInput from "../BusquedaInput";
 
 const fmtNum = (n: number) => n.toLocaleString("es-CO");
+// Para buscar barrios sin que importen las mayúsculas ni las tildes ("galan" encuentra "GALÁN").
+const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 // Alta y edición de una suspensión del servicio. Los barrios elegidos dan el número de afectados (suma
 // de sus suscriptores), que se puede corregir a mano cuando el corte no alcanzó a todo el barrio.
@@ -27,6 +30,7 @@ export default function InterrupcionModal({
   const [observaciones, setObservaciones] = useState(interrupcion?.observaciones ?? "");
   const [barrios, setBarrios] = useState<BarrioConConteo[] | null>(null);
   const [sinBarrio, setSinBarrio] = useState(0);
+  const [busqueda, setBusqueda] = useState("");
   const [elegidos, setElegidos] = useState<Set<number>>(() => new Set(interrupcion?.barrios.map((b) => b.id) ?? []));
   // true = la persona fijó el número de afectados; false = se calcula con los barrios elegidos
   const [manual, setManual] = useState(Boolean(interrupcion));
@@ -59,8 +63,21 @@ export default function InterrupcionModal({
     });
   }
 
-  function alternarTodos() {
-    setElegidos(todos ? new Set() : new Set((barrios ?? []).map((b) => b.id)));
+  // Sin búsqueda, los visibles son todos los barrios ("Todos los barrios"); con búsqueda, solo los que coinciden.
+  // Los barrios ya elegidos que la búsqueda esconde se conservan.
+  const filtrando = busqueda.trim() !== "";
+  const visibles = filtrando ? (barrios ?? []).filter((b) => normalizar(b.nombre).includes(normalizar(busqueda.trim()))) : (barrios ?? []);
+  const visiblesMarcados = visibles.length > 0 && visibles.every((b) => elegidos.has(b.id));
+
+  function alternarVisibles() {
+    setElegidos((actual) => {
+      const nuevo = new Set(actual);
+      for (const b of visibles) {
+        if (visiblesMarcados) nuevo.delete(b.id);
+        else nuevo.add(b.id);
+      }
+      return nuevo;
+    });
   }
 
   async function guardar(e: React.FormEvent) {
@@ -127,16 +144,22 @@ export default function InterrupcionModal({
 
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">Barrios afectados *</legend>
+            {/* Enter en el buscador no debe guardar el formulario */}
+            <div onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} className="mb-2">
+              <BusquedaInput value={busqueda} onChange={setBusqueda} placeholder="Buscar barrio..." />
+            </div>
             <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-300 dark:border-slate-700">
               <label className="sticky top-0 flex cursor-pointer items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                <input type="checkbox" checked={todos} onChange={alternarTodos} disabled={!barrios} className="h-4 w-4 rounded border-slate-300" />
-                Todos los barrios
+                <input type="checkbox" checked={visiblesMarcados} onChange={alternarVisibles} disabled={!barrios || visibles.length === 0} className="h-4 w-4 rounded border-slate-300" />
+                {filtrando ? `Marcar los ${visibles.length} resultados` : "Todos los barrios"}
                 <span className="ml-auto text-xs font-normal text-slate-500 dark:text-slate-400">{elegidos.size} elegidos</span>
               </label>
               {!barrios ? (
                 <p className="px-3 py-3 text-sm text-slate-500 dark:text-slate-400">Cargando barrios...</p>
+              ) : visibles.length === 0 ? (
+                <p className="px-3 py-3 text-sm text-slate-500 dark:text-slate-400">Ningún barrio coincide con «{busqueda.trim()}».</p>
               ) : (
-                barrios.map((b) => (
+                visibles.map((b) => (
                   <label key={b.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/60">
                     <input type="checkbox" checked={elegidos.has(b.id)} onChange={() => alternarBarrio(b.id)} className="h-4 w-4 rounded border-slate-300" />
                     <span className="min-w-0 flex-1 break-words">{b.nombre}</span>
