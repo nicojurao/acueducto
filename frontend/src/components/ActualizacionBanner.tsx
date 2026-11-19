@@ -4,7 +4,7 @@ import { aplicarActualizacion, obtenerAviso, suscribirAviso } from "../lib/actua
 import { VERSION_APP } from "../lib/version";
 
 // Segundos de la cuenta regresiva antes de actualizar sola, y cuánto se aplaza si el usuario pide esperar.
-export const SEGUNDOS_CUENTA = 30;
+export const SEGUNDOS_CUENTA = 15;
 export const ESPERA_POSPUESTA_MS = 5 * 60 * 1000;
 
 // Aviso de "hay una versión nueva": cuenta regresiva y actualización automática (ver lib/actualizacion.ts).

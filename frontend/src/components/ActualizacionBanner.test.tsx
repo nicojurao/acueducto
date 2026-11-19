@@ -50,7 +50,7 @@ describe("ActualizacionBanner", () => {
     expect(contenedor.textContent).toBe("");
   });
 
-  it("al detectar una versión nueva muestra el número y la cuenta desde 30 s", async () => {
+  it("al detectar una versión nueva muestra el número y la cuenta desde el máximo", async () => {
     await detectar();
     expect(contenedor.textContent).toContain("Hay una versión nueva (v9.9.9)");
     expect(contenedor.textContent).toContain(`${SEGUNDOS_CUENTA} s`);
@@ -107,8 +107,8 @@ describe("ActualizacionBanner", () => {
 
   it("si sale una versión aún más nueva durante la cuenta, la cuenta vuelve a empezar", async () => {
     await detectar();
-    await pasar(20_000);
-    expect(contenedor.textContent).toContain("10 s");
+    await pasar((SEGUNDOS_CUENTA - 5) * 1000);
+    expect(contenedor.textContent).toContain("en 5 s");
     await detectar();
     expect(contenedor.textContent).toContain(`${SEGUNDOS_CUENTA} s`);
   });

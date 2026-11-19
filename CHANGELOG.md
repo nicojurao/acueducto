@@ -3,6 +3,10 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.1.1 — 2026-11-19
+
+- La cuenta regresiva del aviso de actualización pasa de 30 a 15 segundos.
+
 ## 1.1.0 — 2026-11-19
 
 Primera versión numerada. Agrupa lo entregado desde el 2026-11-04.
