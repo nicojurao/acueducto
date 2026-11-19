@@ -47,6 +47,7 @@ import { inputClass } from "../lib/ui";
 import { fmtFecha } from "../lib/fecha";
 import EmptyState from "../components/EmptyState";
 import { leerSnapshot, listarMedidoresOffline } from "../lib/offlineSnapshot";
+import { palabrasDeBusqueda, coincideConTodas } from "../lib/busquedaTexto";
 import { useAuth } from "../contexts/AuthContext";
 
 const TIPO_LABELS: Record<string, string> = { volumetrico: "Volumétrico", velocidad: "Velocidad" };
@@ -1915,17 +1916,16 @@ function ActasTab() {
   const porFirmar = actas.filter((a) => !a.actaFirmadaUrl).length;
   const firmadas = actas.length - porFirmar;
 
+  // Cada palabra escrita debe aparecer en serial, NUID, suscriptor o quien instaló, en cualquier
+  // orden y sin importar tildes ni mayúsculas (ver lib/busquedaTexto.ts).
+  const palabrasFiltro = palabrasDeBusqueda(filtro);
   const filtradas = actas
     .filter((a) => {
       if (vista === "firmadas" && !a.actaFirmadaUrl) return false;
       if (vista === "por_firmar" && a.actaFirmadaUrl) return false;
-      if (!filtro.trim()) return true;
-      const texto = filtro.trim().toLowerCase();
-      return (
-        a.serial?.toLowerCase().includes(texto) ||
-        a.suscriptor?.codigo?.toLowerCase().includes(texto) ||
-        a.suscriptor?.nombre?.toLowerCase().includes(texto) ||
-        (a.usuario?.nombre ?? a.instaladoPor)?.toLowerCase().includes(texto)
+      return coincideConTodas(
+        [a.serial, a.suscriptor?.codigo, a.suscriptor?.nombre, a.usuario?.nombre ?? a.instaladoPor],
+        palabrasFiltro
       );
     })
     .sort((a, b) => {

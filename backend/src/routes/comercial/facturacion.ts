@@ -19,6 +19,8 @@ import {
   MENSAJE_VERIFICACION_INCOMPLETA,
 } from "../../lib/verificacionPeriodo.js";
 import { calcularMora } from "../../lib/moraCalculo.js";
+import { palabrasDeBusqueda } from "../../lib/busquedaTexto.js";
+import { idsSuscriptoresPorPalabras } from "../../lib/busquedaSuscriptores.js";
 import { generarComprobanteVenta, generarComprobantePago, anularComprobante, anularComprobantesEnLote } from "../../lib/contabilidad/comprobantes.js";
 import { conceptosDeNotasPendientes, marcarNotasAplicadas } from "../../lib/notas.js";
 import { conceptoDeSiguienteCuota, marcarCuotaAplicada } from "../../lib/acuerdosPago.js";
@@ -542,13 +544,14 @@ facturacionRouter.get("/facturas", permisoVer, async (req, res) => {
   if (suscriptorId) filtros.push({ suscriptorId: Number(suscriptorId) });
   if (estado === "con_saldo") filtros.push({ estado: "pendiente" });
   else if (estado) filtros.push({ estado: String(estado) });
-  if (q) {
-    const texto = String(q).trim();
-    const comoNumero = Number(texto);
+  const palabras = q ? palabrasDeBusqueda(String(q)) : [];
+  if (palabras.length > 0) {
+    // Por nombre o NUID del suscriptor (cada palabra, en cualquier orden y sin importar tildes, ver
+    // lib/busquedaSuscriptores.ts) o por el número exacto de la factura.
+    const comoNumero = Number(String(q).trim());
     filtros.push({
       OR: [
-        { suscriptor: { nombre: { contains: texto, mode: "insensitive" as const } } },
-        { suscriptor: { codigo: { contains: texto, mode: "insensitive" as const } } },
+        { suscriptorId: { in: await idsSuscriptoresPorPalabras(palabras) } },
         ...(Number.isInteger(comoNumero) && comoNumero > 0 ? [{ numero: comoNumero }] : []),
       ],
     });
@@ -967,7 +970,15 @@ facturacionRouter.get("/cartera", permisoVer, async (req, res) => {
   const { q, page, limit } = req.query;
   const pageNum = Math.max(1, Number(page) || 1);
   const limitNum = Math.max(1, Number(limit) || 10);
-  const texto = q ? `%${String(q).trim()}%` : null;
+  // Por nombre o NUID, cada palabra en cualquier orden y sin importar tildes (un ILIKE exige la
+  // frase pegada y distingue las tildes): se resuelven primero los ids de los suscriptores.
+  const palabras = q ? palabrasDeBusqueda(String(q)) : [];
+  let filtroTexto = Prisma.empty;
+  if (palabras.length > 0) {
+    const ids = await idsSuscriptoresPorPalabras(palabras);
+    if (ids.length === 0) return res.json({ data: [], total: 0, page: pageNum, limit: limitNum });
+    filtroTexto = Prisma.sql`AND s.id IN (${Prisma.join(ids)})`;
+  }
 
   const filas = await prisma.$queryRaw<
     {
@@ -993,7 +1004,7 @@ facturacionRouter.get("/cartera", permisoVer, async (req, res) => {
       SELECT "facturaId", SUM(valor) AS pagado FROM "Pago" GROUP BY "facturaId"
     ) pg ON pg."facturaId" = f.id
     WHERE f.estado = 'pendiente'
-      ${texto ? Prisma.sql`AND (s.nombre ILIKE ${texto} OR s.codigo ILIKE ${texto})` : Prisma.empty}
+      ${filtroTexto}
     GROUP BY s.id, s.codigo, s.nombre, b.nombre
     HAVING SUM(f.total - COALESCE(pg.pagado, 0)) > 0
     ORDER BY saldo DESC

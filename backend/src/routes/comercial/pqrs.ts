@@ -4,6 +4,7 @@ import { prisma } from "../../lib/prisma.js";
 import { enviarCorreoPqrRespondida, enviarCorreoPqrMensaje } from "../../lib/correo.js";
 import { generarConstanciaPqrPdf } from "../../lib/pqrConstancia.js";
 import { guardarArchivo, borrarArchivos } from "../../lib/storage.js";
+import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
 import { logger } from "../../lib/logger.js";
 import { fechaLegibleColombia, horaLegibleColombia } from "../../lib/fechaColombia.js";
 import { obtenerEmpresa } from "../../lib/empresaCache.js";
@@ -55,16 +56,18 @@ pqrsRouter.get("/", async (req, res) => {
   const { estado, q, page, limit, fechaDesde, fechaHasta } = req.query;
   const filtros: any[] = [];
   if (estado) filtros.push({ estado: String(estado) });
-  if (q) {
-    const texto = String(q).trim();
-    filtros.push({
-      OR: [
-        { numeroRadicado: { contains: texto, mode: "insensitive" as const } },
-        { nombre: { contains: texto, mode: "insensitive" as const } },
-        { documento: { contains: texto, mode: "insensitive" as const } },
-        { suscriptor: { codigo: { contains: texto, mode: "insensitive" as const } } },
-      ],
+  const palabras = q ? palabrasDeBusqueda(String(q)) : [];
+  if (palabras.length > 0) {
+    // Cada palabra en radicado, nombre, documento o NUID, en cualquier orden y sin importar tildes
+    // (un `contains` exige la frase pegada y distingue las tildes). Con las decenas de PQR de este
+    // acueducto basta un select liviano y filtrar por id (mismo criterio que lib/busquedaTexto.ts).
+    const candidatas = await prisma.pqr.findMany({
+      select: { id: true, numeroRadicado: true, nombre: true, documento: true, suscriptor: { select: { codigo: true } } },
     });
+    const ids = candidatas
+      .filter((p) => coincideConTodas([p.numeroRadicado, p.nombre, p.documento, p.suscriptor?.codigo], palabras))
+      .map((p) => p.id);
+    filtros.push({ id: { in: ids } });
   }
   if (fechaDesde) filtros.push({ createdAt: { gte: new Date(String(fechaDesde)) } });
   if (fechaHasta) {

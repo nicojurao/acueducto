@@ -5,7 +5,8 @@ import { requirePermiso } from "../../middleware/auth.js";
 import { crearPlantillaImportExport, enviarExcel } from "../../lib/excelBranding.js";
 import { registrarCambios, camposSuscriptor } from "../../lib/historial.js";
 import { leerLibroDesdeBuffer, hojaAFilas } from "../../lib/xlsxCompat.js";
-import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
+import { palabrasDeBusqueda } from "../../lib/busquedaTexto.js";
+import { idsSuscriptoresPorPalabras } from "../../lib/busquedaSuscriptores.js";
 
 export const suscriptoresRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -72,12 +73,9 @@ suscriptoresRouter.get("/", async (req, res) => {
   const filtros: any[] = [];
   if (palabras.length > 0) {
     // Cada palabra debe aparecer en nombre, NUID o ruta, en cualquier orden y sin importar tildes
-    // ni mayúsculas (un `contains` de Prisma exige la frase pegada y distingue las tildes). Eso no
-    // se puede expresar con filtros de Prisma, así que se resuelve con un select liviano de los
-    // campos buscables (unos miles de filas, ~20 ms) y se filtra por id.
-    const candidatos = await prisma.suscriptor.findMany({ select: { id: true, nombre: true, codigo: true, ruta: true } });
-    const ids = candidatos.filter((s) => coincideConTodas([s.nombre, s.codigo, s.ruta], palabras)).map((s) => s.id);
-    filtros.push({ id: { in: ids } });
+    // ni mayúsculas (un `contains` de Prisma exige la frase pegada y distingue las tildes): ver
+    // lib/busquedaSuscriptores.ts.
+    filtros.push({ id: { in: await idsSuscriptoresPorPalabras(palabras, { conRuta: true }) } });
   }
   if (estadoFacturacion) filtros.push({ estadoFacturacion: String(estadoFacturacion) });
   if (barrioId) filtros.push({ barrioId: Number(barrioId) });
