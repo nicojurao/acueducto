@@ -1,7 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import multer from "multer";
-import rateLimit from "express-rate-limit";
 import { prisma } from "../../lib/prisma.js";
 import { firmarToken, firmarTokenMedia, requireAuth, nuevoJti } from "../../middleware/auth.js";
 import { guardarArchivo, borrarArchivo } from "../../lib/storage.js";
@@ -16,16 +15,6 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => cb(null, file.mimetype.startsWith("image/")),
-});
-
-// Frena fuerza bruta: 10 intentos de login por IP cada 15 minutos. La cédula es un dato
-// bastante predecible/enumerable, así que sin esto el login queda expuesto a diccionario.
-const limiteLogin = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Demasiados intentos. Espera unos minutos e intenta de nuevo." },
 });
 
 function perfil(usuario: {
@@ -57,7 +46,11 @@ function perfil(usuario: {
 // El login se hace con la cédula (usuarios normales) o con el nombre de usuario (el admin
 // entra con su usuario, ej. "admin"): un mismo campo "identificador" que se busca contra
 // ambas columnas.
-authRouter.post("/login", limiteLogin, async (req, res) => {
+//
+// Sin límite de intentos por IP, a pedido del dueño (2026-11-19): el que había (10 cada 15 minutos
+// por IP, contando también los logins correctos) bloqueaba a usuarios legítimos que comparten red.
+// Los intentos fallidos igual quedan registrados (IntentoLoginFallido, pantalla de Auditoría).
+authRouter.post("/login", async (req, res) => {
   const { identificador, password } = req.body;
   if (!identificador || !password) {
     return res.status(400).json({ error: "identificador y password son requeridos" });

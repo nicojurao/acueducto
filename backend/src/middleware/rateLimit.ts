@@ -1,7 +1,7 @@
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
-// Cubre todo lo que no sea /api/auth/login (que ya tiene su propio límite más estricto en
-// auth.ts). Va después de requireAuth, así que req.usuario siempre está presente — se limita
+// Cubre todo lo que va después de requireAuth (el login no tiene límite de intentos: ver auth.ts).
+// Como va después de requireAuth, req.usuario siempre está presente — se limita
 // por usuario, no por IP: en una oficina o red compartida, varios fontaneros detrás de la misma
 // IP no deben competir por el mismo cupo, y limitar por usuario además frena mejor un token
 // filtrado que se usa desde un script en loop.
