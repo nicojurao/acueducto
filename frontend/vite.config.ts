@@ -31,6 +31,21 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
+        // El logo de la entidad se pide por URL (con ?v=<actualizadoEn>, así que un logo nuevo es
+        // otra entrada de caché). El backend lo manda con max-age=3600: pasada esa hora, sin
+        // internet el navegador ya no lo reutiliza y el menú/login mostraban una imagen rota. Con
+        // CacheFirst queda disponible sin conexión mientras no cambie el logo.
+        runtimeCaching: [
+          {
+            urlPattern: /\/api\/publico\/empresa\/logo/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "logo-empresa",
+              expiration: { maxEntries: 5 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
         // "registerType: autoUpdate" NO alcanza por sí solo para esto — son dos flags de workbox
         // aparte, y sin ellos el service worker generado se queda esperando un postMessage
         // "SKIP_WAITING" del cliente que nunca llega (eso es lo que hacía el <script> que se

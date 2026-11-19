@@ -21,6 +21,11 @@ export interface EmpresaPublica {
   dominioCalidad: string;
   configurado: boolean;
   actualizadoEn: string;
+  // true solo cuando ESTA carga la respondió el servidor. Si no hubo respuesta (sin internet,
+  // túnel caído, timeout) vale false y los demás campos vienen de la última copia guardada o de los
+  // valores por defecto: en ese caso "configurado: false" NO significa "falta el wizard", significa
+  // "no se pudo averiguar" (ver Enrutador en App.tsx).
+  verificada: boolean;
 }
 
 const EMPRESA_DEFECTO: EmpresaPublica = {
@@ -37,25 +42,65 @@ const EMPRESA_DEFECTO: EmpresaPublica = {
   dominioCalidad: "",
   configurado: false,
   actualizadoEn: "",
+  verificada: false,
 };
+
+// Última respuesta buena del servidor. Sin esto, abrir la app sin internet (el fontanero en campo,
+// la app cerrada y vuelta a abrir) dejaba la identidad en blanco y "configurado: false", y el
+// administrador caía en el wizard de configuración inicial aunque el sistema ya estuviera listo.
+const CLAVE_CACHE = "medidores_empresa_publica";
+
+// Sin respuesta en este tiempo se sigue con la copia guardada: con wifi sin internet el fetch puede
+// quedarse colgado mucho rato, y main.tsx espera esta carga antes de pintar la primera pantalla.
+const TIMEOUT_MS = 4000;
 
 let estado: EmpresaPublica = EMPRESA_DEFECTO;
 let promesaCarga: Promise<EmpresaPublica> | null = null;
 const oyentes = new Set<() => void>();
 
-// Se llama UNA vez, antes del primer render (ver main.tsx). Si el backend no responde (aún
-// arrancando, o problema de red) se sigue con los valores por defecto en vez de dejar la pantalla
-// en blanco — la app igual funciona, solo sin marca personalizada hasta el próximo intento.
-export async function cargarEmpresaPublica(): Promise<EmpresaPublica> {
-  if (!promesaCarga) {
-    promesaCarga = fetch(`${API_URL}/api/publico/empresa`)
-      .then((r) => (r.ok ? r.json() : EMPRESA_DEFECTO))
-      .then((datos) => {
-        estado = { ...EMPRESA_DEFECTO, ...datos };
-        return estado;
-      })
-      .catch(() => EMPRESA_DEFECTO);
+function leerCopiaGuardada(): Partial<EmpresaPublica> | null {
+  try {
+    const raw = localStorage.getItem(CLAVE_CACHE);
+    if (!raw) return null;
+    const datos = JSON.parse(raw);
+    return datos && typeof datos === "object" ? datos : null;
+  } catch {
+    return null;
   }
+}
+
+function guardarCopia(datos: unknown): void {
+  try {
+    localStorage.setItem(CLAVE_CACHE, JSON.stringify(datos));
+  } catch {
+    // localStorage lleno o bloqueado: no es crítico, solo no habrá respaldo sin conexión
+  }
+}
+
+async function pedirEmpresaPublica(): Promise<EmpresaPublica> {
+  const controlador = new AbortController();
+  const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(`${API_URL}/api/publico/empresa`, { signal: controlador.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const datos = await r.json();
+    guardarCopia(datos);
+    estado = { ...EMPRESA_DEFECTO, ...datos, verificada: true };
+  } catch {
+    // Sin respuesta del servidor: la última copia buena si existe, si no los valores por defecto.
+    // En ambos casos verificada=false para que nadie lo tome por "el sistema no está configurado".
+    estado = { ...EMPRESA_DEFECTO, ...(leerCopiaGuardada() ?? {}), verificada: false };
+  } finally {
+    clearTimeout(temporizador);
+  }
+  return estado;
+}
+
+// Se llama UNA vez, antes del primer render (ver main.tsx). Si el backend no responde (aún
+// arrancando, sin internet) se sigue con la última copia guardada, o los valores por defecto si
+// nunca hubo una, en vez de dejar la pantalla en blanco — la app igual funciona.
+export async function cargarEmpresaPublica(): Promise<EmpresaPublica> {
+  if (!promesaCarga) promesaCarga = pedirEmpresaPublica();
   return promesaCarga;
 }
 

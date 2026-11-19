@@ -258,7 +258,10 @@ function Enrutador() {
   // vacío). Solo quien tiene admin_panel puede verlo y completarlo — cualquier otro rol en un
   // despliegue recién levantado se queda con un mensaje simple en vez de pantallas rotas por
   // falta de datos básicos (dominios, SMTP, etc.).
-  if (!empresa.configurado) {
+  // Solo cuenta si el servidor lo dijo en esta carga (verificada): sin internet la empresa llega
+  // vacía y "configurado: false" no significa "falta configurar" — antes eso mandaba al wizard a
+  // quien abría la app sin conexión.
+  if (empresa.verificada && !empresa.configurado) {
     if (!usuario.permisos?.includes("admin_panel")) {
       return (
         <div className="flex h-dvh items-center justify-center p-6 text-center text-sm text-slate-600 dark:text-slate-400">
