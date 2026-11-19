@@ -23,6 +23,7 @@ import {
   Tarifa,
   LecturaPendiente,
 } from "../api/client";
+import { palabrasDeBusqueda, coincideConTodas } from "./busquedaTexto";
 
 const DB_NAME = "medidores-offline-snapshot";
 const DB_VERSION = 1;
@@ -435,15 +436,11 @@ export function listarSuscriptoresOffline(
     dir: "asc" | "desc";
   }
 ): { data: Suscriptor[]; total: number } {
-  const texto = opts.q?.trim().toUpperCase() ?? "";
+  // Mismo criterio que GET /api/suscriptores?q= (backend/src/lib/busquedaTexto.ts): cada palabra en
+  // nombre, NUID o ruta, en cualquier orden y sin importar tildes ni mayúsculas.
+  const palabras = palabrasDeBusqueda(opts.q ?? "");
   let filtrados = snapshot.suscriptores.filter((s) => {
-    if (texto) {
-      const coincide =
-        (s.nombre ?? "").toUpperCase().includes(texto) ||
-        s.codigo.toUpperCase().includes(texto) ||
-        (s.ruta ?? "").toUpperCase().includes(texto);
-      if (!coincide) return false;
-    }
+    if (!coincideConTodas([s.nombre, s.codigo, s.ruta], palabras)) return false;
     if (opts.estadoFacturacion && s.estadoFacturacion !== opts.estadoFacturacion) return false;
     if (opts.barrioId && s.barrioCat?.id !== opts.barrioId) return false;
     if (opts.estratoId && s.estratoCat?.id !== opts.estratoId) return false;

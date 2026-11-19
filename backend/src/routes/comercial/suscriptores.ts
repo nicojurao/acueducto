@@ -5,6 +5,7 @@ import { requirePermiso } from "../../middleware/auth.js";
 import { crearPlantillaImportExport, enviarExcel } from "../../lib/excelBranding.js";
 import { registrarCambios, camposSuscriptor } from "../../lib/historial.js";
 import { leerLibroDesdeBuffer, hojaAFilas } from "../../lib/xlsxCompat.js";
+import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
 
 export const suscriptoresRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -66,17 +67,17 @@ async function cargarResolutorEstrato() {
 // miles de filas de una vez.
 suscriptoresRouter.get("/", async (req, res) => {
   const { page, limit, q, estadoFacturacion, barrioId, estratoId, estadoPredio, conCotitular } = req.query;
-  const search = q ? String(q).trim().toUpperCase() : "";
+  const palabras = q ? palabrasDeBusqueda(String(q)) : [];
 
   const filtros: any[] = [];
-  if (search) {
-    filtros.push({
-      OR: [
-        { nombre: { contains: search, mode: "insensitive" as const } },
-        { codigo: { contains: search, mode: "insensitive" as const } },
-        { ruta: { contains: search, mode: "insensitive" as const } },
-      ],
-    });
+  if (palabras.length > 0) {
+    // Cada palabra debe aparecer en nombre, NUID o ruta, en cualquier orden y sin importar tildes
+    // ni mayúsculas (un `contains` de Prisma exige la frase pegada y distingue las tildes). Eso no
+    // se puede expresar con filtros de Prisma, así que se resuelve con un select liviano de los
+    // campos buscables (unos miles de filas, ~20 ms) y se filtra por id.
+    const candidatos = await prisma.suscriptor.findMany({ select: { id: true, nombre: true, codigo: true, ruta: true } });
+    const ids = candidatos.filter((s) => coincideConTodas([s.nombre, s.codigo, s.ruta], palabras)).map((s) => s.id);
+    filtros.push({ id: { in: ids } });
   }
   if (estadoFacturacion) filtros.push({ estadoFacturacion: String(estadoFacturacion) });
   if (barrioId) filtros.push({ barrioId: Number(barrioId) });

@@ -23,6 +23,7 @@ import { leerSnapshot, construirLecturasDePeriodo, calcularResumenPeriodo } from
 import { useEsMovil } from "../lib/useEsMovil";
 import { SkeletonLista } from "../components/Skeleton";
 import BusquedaInput from "../components/BusquedaInput";
+import { palabrasDeBusqueda, coincideConTodas } from "../lib/busquedaTexto";
 import EmptyState from "../components/EmptyState";
 import { inputClass } from "../lib/ui";
 
@@ -243,20 +244,14 @@ export default function LecturasPage() {
 
   // Filtro de estado/búsqueda/barrio sobre el periodo completo ya en memoria.
   const filtradas = useMemo(() => {
-    const texto = busquedaDebounced.trim().toLowerCase();
+    // Cada palabra escrita debe aparecer en nombre, NUID, ruta o serial, en cualquier orden y sin
+    // importar tildes ni mayúsculas (ver lib/busquedaTexto.ts).
+    const palabras = palabrasDeBusqueda(busquedaDebounced);
     return todasFilas.filter((f) => {
       if (filtroEstado === "pendientes" && f.lectura) return false;
       if (filtroEstado === "tomadas" && !f.lectura) return false;
       if (filtroBarrio && f.suscriptor.barrioId !== filtroBarrio) return false;
-      if (texto) {
-        const coincide =
-          f.suscriptor.nombre.toLowerCase().includes(texto) ||
-          f.suscriptor.codigo.toLowerCase().includes(texto) ||
-          (f.suscriptor.ruta ?? "").toLowerCase().includes(texto) ||
-          f.serial.toLowerCase().includes(texto);
-        if (!coincide) return false;
-      }
-      return true;
+      return coincideConTodas([f.suscriptor.nombre, f.suscriptor.codigo, f.suscriptor.ruta, f.serial], palabras);
     });
   }, [todasFilas, filtroEstado, filtroBarrio, busquedaDebounced]);
   const total = filtradas.length;

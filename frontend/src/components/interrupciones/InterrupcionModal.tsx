@@ -6,10 +6,11 @@ import { useCierreAnimado } from "../../lib/useCierreAnimado";
 import { inputClass } from "../../lib/ui";
 import { TIPOS_INTERRUPCION, hoyLocal } from "../../lib/interrupciones";
 import BusquedaInput from "../BusquedaInput";
+import { normalizarBusqueda } from "../../lib/busquedaTexto";
 
 const fmtNum = (n: number) => n.toLocaleString("es-CO");
 // Para buscar barrios sin que importen las mayúsculas ni las tildes ("galan" encuentra "GALÁN").
-const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const normalizar = normalizarBusqueda;
 
 // Alta y edición de una suspensión del servicio. Los barrios elegidos dan el número de afectados (suma
 // de sus suscriptores), que se puede corregir a mano cuando el corte no alcanzó a todo el barrio.

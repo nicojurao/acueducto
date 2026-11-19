@@ -4,6 +4,7 @@ import { prisma } from "../../lib/prisma.js";
 import { guardarArchivo, borrarArchivo, borrarArchivos } from "../../lib/storage.js";
 import { registrarCambioLectura } from "../../lib/historial.js";
 import { primerDiaMes } from "../../lib/periodo.js";
+import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
 import { periodoEstaCerrado, MENSAJE_PERIODO_CERRADO } from "../../lib/periodoFacturacion.js";
 
 export const lecturasRouter = Router();
@@ -71,16 +72,18 @@ lecturasRouter.get("/", async (req, res) => {
   if (barrio) filtros.push({ suscriptor: { barrioId: Number(barrio) } });
   if (estado === "pendientes") filtros.push({ lecturas: { none: { periodo: fecha } } });
   if (estado === "tomadas") filtros.push({ lecturas: { some: { periodo: fecha } } });
-  if (q) {
-    const texto = String(q).trim();
-    filtros.push({
-      OR: [
-        { serial: { contains: texto, mode: "insensitive" as const } },
-        { suscriptor: { nombre: { contains: texto, mode: "insensitive" as const } } },
-        { suscriptor: { codigo: { contains: texto, mode: "insensitive" as const } } },
-        { suscriptor: { ruta: { contains: texto, mode: "insensitive" as const } } },
-      ],
+  const palabras = q ? palabrasDeBusqueda(String(q)) : [];
+  if (palabras.length > 0) {
+    // Mismo criterio que la lista de suscriptores: cada palabra en nombre, NUID, ruta o serial, en
+    // cualquier orden y sin importar tildes. Se resuelve con un select liviano y se filtra por id.
+    const candidatos = await prisma.medidor.findMany({
+      where: { suscriptorId: { not: null } },
+      select: { id: true, serial: true, suscriptor: { select: { nombre: true, codigo: true, ruta: true } } },
     });
+    const ids = candidatos
+      .filter((m) => coincideConTodas([m.suscriptor?.nombre, m.suscriptor?.codigo, m.suscriptor?.ruta, m.serial], palabras))
+      .map((m) => m.id);
+    filtros.push({ id: { in: ids } });
   }
   const where = { AND: filtros };
 
