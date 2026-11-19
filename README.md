@@ -14,6 +14,7 @@ Aplicación web interna para la gestión operativa y ambiental de un acueducto c
 - [Roles y permisos](#roles-y-permisos)
 - [Puesta en marcha (desarrollo)](#puesta-en-marcha-desarrollo)
 - [Despliegue a producción](#despliegue-a-producción)
+- [Versiones y actualizaciones de la app](#versiones-y-actualizaciones-de-la-app)
 - [Migraciones de Prisma](#migraciones-de-prisma)
 - [Almacenamiento de archivos (MinIO)](#almacenamiento-de-archivos-minio)
 - [Copias de seguridad](#copias-de-seguridad)
@@ -173,6 +174,25 @@ Los `Dockerfile.prod` de ambos servicios están guardados aparte (frontend con n
 3. `docker compose build backend frontend && docker compose up -d`.
 
 > En `nginx.conf`, usar el modificador `^~` para las rutas de proxy (`/api/`, `/uploads/`) para que no las capturen reglas `location` con regex.
+
+---
+
+## Versiones y actualizaciones de la app
+
+**Número de versión.** Vive en `frontend/package.json` (`"version"`), formato `MAYOR.MENOR.PARCHE`: *parche* = arreglos, *menor* = funciones nuevas, *mayor* = cambios grandes. Antes de **cada despliegue del frontend**:
+
+1. Subir `"version"` en `frontend/package.json` (y la línea del paquete raíz en `frontend/package-lock.json`).
+2. Anotar los cambios en [`CHANGELOG.md`](CHANGELOG.md).
+3. Después de hacer el commit: `git tag vX.Y.Z` (los tags son locales, igual que los commits: no se hace push a GitHub).
+4. `docker compose -f docker-compose.prod.yml build frontend` y `up -d frontend`.
+
+El número se muestra al final de la barra lateral («Fluvi vX.Y.Z»; el tooltip trae la fecha-hora de compilación) y el build publica `/version.json`.
+
+**Cómo se actualiza solo la app.** El navegador baja la versión nueva en segundo plano (service worker) y la deja *esperando*; no se activa sola (`skipWaiting: false` en `vite.config.ts`). `src/lib/actualizacion.ts` detecta ese momento (revisa cada 10 s y al volver a la pestaña) y `src/components/ActualizacionBanner.tsx` muestra «Hay una versión nueva (vX.Y.Z)» con una cuenta regresiva de 30 s y los botones *Actualizar ahora* / *Esperar 5 min*. Al terminar la cuenta le manda `SKIP_WAITING` al worker y la página se recarga con la versión nueva. La cuenta se detiene mientras la pestaña está en segundo plano (por ejemplo, al abrir la cámara). **No aparece en los sitios públicos** (PQRS, documentos SGC): allá una recarga podría borrar un formulario a medio llenar, y la versión nueva les llega cuando cierran y vuelven a abrir.
+
+- `frontend/public/sw-extra.js` (lo importa el service worker) existe solo para el paso de la versión que se activaba sola a esta: la primera vez se activa de inmediato y deja una marca en el caché `fluvi-actualizacion-gradual`; desde la versión siguiente espera. No hace falta tocarlo ni quitarlo.
+- `nginx.conf` sirve `sw.js`, `sw-extra.js`, `index.html` y `version.json` sin caché; cualquier otro `.js` va con caché de un año (tienen hash en el nombre).
+- **Cómo probarlo:** el navegador integrado de Claude Code no soporta service workers. Se probó con un Chrome sin interfaz (`puppeteer-core`) y nginx real, cambiando la imagen detrás del mismo puerto como en un despliegue (versión vieja → nueva → siguiente).
 
 ---
 

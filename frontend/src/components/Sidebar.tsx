@@ -31,6 +31,7 @@ import FotoPerfil from "./FotoPerfil";
 import GlobalSearch from "./GlobalSearch";
 import { listarPendientes, listarPendientesNovedad } from "../lib/offlineQueue";
 import { useCierreAnimado } from "../lib/useCierreAnimado";
+import { VERSION_APP, compilacionLegible } from "../lib/version";
 import { useEmpresa, urlLogoEmpresa } from "../lib/empresaRuntime";
 
 type Link = { to: string; label: string; icon: typeof LayoutDashboard; permiso?: string | string[] };
@@ -244,12 +245,20 @@ export default function Sidebar({ abierto, onCerrar }: { abierto: boolean; onCer
         {usuario && (
           <button
             onClick={intentarCerrarSesion}
-            className="mx-3 mb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-brand-100 hover:bg-white/10 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="mx-3 mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-brand-100 hover:bg-white/10 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <LogOut size={18} />
             Cerrar sesión
           </button>
         )}
+        {/* Versión que está corriendo (ver lib/version.ts y README › Versiones). El tooltip trae la
+            fecha-hora de la compilación, útil al reportar un problema. */}
+        <p
+          title={compilacionLegible() ? `Versión ${VERSION_APP} · compilada el ${compilacionLegible()}` : `Versión ${VERSION_APP}`}
+          className="mb-[max(0.75rem,env(safe-area-inset-bottom))] select-text text-center text-[11px] text-brand-200/70 dark:text-slate-500"
+        >
+          Fluvi v{VERSION_APP}
+        </p>
       </aside>
 
       {avisoCierreSesion !== null && (

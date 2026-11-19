@@ -14,6 +14,7 @@ import { useOnline } from "./lib/useOnline";
 import { useEmpresa, obtenerEmpresaCache, urlLogoEmpresa } from "./lib/empresaRuntime";
 import PqrsApp from "./pqrs/PqrsApp";
 import DocumentosSgcPublicoApp from "./calidad/DocumentosSgcPublicoApp";
+import ActualizacionBanner from "./components/ActualizacionBanner";
 
 // pqrs.<dominio> y calidad.<dominio> muestran sitios públicos en vez de la app operativa — nginx
 // sirve el MISMO build sin importar el hostname (no hay "server_name" explícito, ver
@@ -296,6 +297,10 @@ export default function App() {
           ) : (
             <AuthProvider>
               <Enrutador />
+              {/* Solo en la app operativa y el login. En los sitios públicos (PQRS, documentos) NO:
+                  allá una recarga automática podría borrarle a alguien el formulario que está
+                  llenando; la versión nueva les llega cuando cierran y vuelven a abrir. */}
+              <ActualizacionBanner />
             </AuthProvider>
           )}
         </ToastProvider>
