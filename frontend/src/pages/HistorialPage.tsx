@@ -190,7 +190,7 @@ export default function HistorialPage() {
                     {" → "}
                     {c.valorNuevo ?? <em className="text-slate-500 dark:text-slate-400">(vacío)</em>}
                   </td>
-                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-400">{c.usuario?.nombre ?? "Usuario eliminado"}</td>
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-400">{c.usuario?.nombre ?? (c.origen === "integrasoft" ? "Integrasoft (automático)" : "Usuario eliminado")}</td>
                 </tr>
               ))}
             </tbody>

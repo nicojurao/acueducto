@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useEmpresa } from "../lib/empresaRuntime";
 import { X, Gauge, Users, MapPin, ChevronDown, ChevronUp, Download, Pencil, Trash2, FileText } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from "recharts";
 import {
@@ -129,6 +130,7 @@ export default function SuscriptorDetailModal({
   const [fotosARemover, setFotosARemover] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { pedirConfirmacion, modal: modalConfirmacion } = useConfirm();
+  const empresa = useEmpresa();
   const { saliendo, cerrar } = useCierreAnimado(onClose);
   const [instaladores, setInstaladores] = useState<{ id: number; nombre: string }[]>([]);
   // Si el acta que se está editando quedó ligada a un usuario que ya no está en la lista de
@@ -710,6 +712,11 @@ export default function SuscriptorDetailModal({
                         </button>
                       ))}
               </div>
+              {empresa.integraActiva && editandoInfo && puedeEditar && (
+                <p className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-200">
+                  Estos datos se sincronizan con Integrasoft cada pocos minutos: nombre, identificación, direcciones, barrio, estrato, ruta, estado del predio, acueducto y alcantarillado. Lo que cambies aquí en esos campos se volverá a sobrescribir con lo de Integrasoft; corrígelo allá.
+                </p>
+              )}
               <div className="flex flex-wrap gap-4">
               <div>
                 <div className="text-xs font-semibold uppercase text-slate-700 dark:text-slate-300">Estado de facturación</div>

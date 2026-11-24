@@ -64,6 +64,8 @@ import { leerArchivo } from "./lib/storage.js";
 import { obtenerEmpresa } from "./lib/empresaCache.js";
 import { iniciarCronSnapshotAlmacenamiento } from "./lib/snapshotAlmacenamiento.js";
 import { iniciarCronSnapshotPeriodo } from "./lib/snapshotPeriodo.js";
+import { iniciarCronIntegra } from "./lib/integra/sincronizacion.js";
+import { integraRouter } from "./routes/administracion/integra.js";
 
 // Dominios desde los que se permite llamar a la API por CORS. Las llamadas normales de la app
 // (navegador -> mismo origen -> Vite hace de proxy hacia este backend) no pasan por aquí, así
@@ -201,6 +203,7 @@ app.use("/api/facturacion", facturacionRouter);
 app.use("/api/contabilidad", requirePermiso("contabilidad_ver", "contabilidad_avanzado"), contabilidadRouter);
 app.use("/api/suspensiones", requirePermiso("suspensiones_ver", "suspensiones_avanzado"), suspensionesRouter);
 app.use("/api/interrupciones", requirePermiso("interrupciones_ver", "interrupciones_avanzado"), interrupcionesRouter);
+app.use("/api/integra", requirePermiso("integra_ver", "integra_avanzado"), integraRouter);
 app.use("/api/terceros", requirePermiso("suscriptores_ver", "suscriptores_avanzado", "facturacion_ver", "facturacion_avanzado"), tercerosRouter);
 app.use("/api/marcas", requirePermisoCatalogos, marcasRouter);
 app.use("/api/modelos", requirePermisoCatalogos, modelosRouter);
@@ -263,3 +266,4 @@ app.listen(port, () => {
 
 iniciarCronSnapshotAlmacenamiento(logger);
 iniciarCronSnapshotPeriodo(logger);
+iniciarCronIntegra(logger);

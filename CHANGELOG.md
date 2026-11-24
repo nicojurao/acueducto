@@ -3,6 +3,13 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.2.0 — 2026-11-24
+
+- **Sincronización de suscriptores con Integrasoft (ControlBlue):** Fluvi lee los predios del SQL Server de Integrasoft (solo lectura) cada 5 minutos y se deja igual que Integrasoft: nombre, identificación, direcciones, barrio, estrato, ruta (código alterno), estado del predio, acueducto y alcantarillado. Los predios nuevos se crean; los que no están en Integrasoft no se borran. No se tocan coordenadas, medidores, lecturas ni cotitulares.
+- Nueva pestaña **Integrasoft** en el Panel de administración: estado de la conexión, **Simular** (ver qué cambiaría sin aplicar nada), **Sincronizar ahora** e historial de corridas con el detalle de cada cambio. Permisos nuevos: «Integrasoft» e «Integrasoft (avanzado)».
+- Los cambios automáticos quedan en el Historial de cambios como «Integrasoft (automático)». Si hay demasiados cambios de una vez o Integrasoft devuelve muy pocos predios, la corrida automática se detiene y espera revisión.
+- El formulario de edición del suscriptor avisa que esos campos se sobrescriben desde Integrasoft.
+
 ## 1.1.1 — 2026-11-19
 
 - La cuenta regresiva del aviso de actualización pasa de 30 a 15 segundos.

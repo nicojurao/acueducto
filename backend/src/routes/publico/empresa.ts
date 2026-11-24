@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { leerArchivo } from "../../lib/storage.js";
 import { obtenerEmpresa } from "../../lib/empresaCache.js";
+import { integraConfigurada } from "../../lib/integra/conexion.js";
 
 // Identidad de la entidad, expuesta sin sesión — la necesitan la pantalla de login (antes de
 // autenticarse), y los sitios 100% públicos de PQRS y Documentos SGC. Nunca expone SMTP ni NIT:
@@ -24,6 +25,9 @@ empresaPublicoRouter.get("/", async (_req, res) => {
     dominioCalidad: empresa.dominioCalidad,
     configurado: empresa.configuradoEn != null,
     actualizadoEn: empresa.updatedAt,
+    // true si los suscriptores se sincronizan solos con Integrasoft (el formulario de edición del
+    // suscriptor avisa que esos campos se sobrescriben). No expone nada de la conexión.
+    integraActiva: integraConfigurada() && Number(process.env.INTEGRA_SYNC_MINUTOS || 0) > 0,
   });
 });
 

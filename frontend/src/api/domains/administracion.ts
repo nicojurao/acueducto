@@ -10,6 +10,8 @@ export interface HistorialCambio {
   valorNuevo: string | null;
   usuarioId: number | null;
   usuario: { id: number; nombre: string } | null;
+  // "integrasoft" = cambio automático de la sincronización con Integrasoft (sin usuario).
+  origen?: string | null;
   fecha: string;
 }
 

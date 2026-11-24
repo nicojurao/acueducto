@@ -21,6 +21,8 @@ export interface EmpresaPublica {
   dominioCalidad: string;
   configurado: boolean;
   actualizadoEn: string;
+  // true si los suscriptores se sincronizan solos con Integrasoft (ver backend publico/empresa.ts).
+  integraActiva: boolean;
   // true solo cuando ESTA carga la respondió el servidor. Si no hubo respuesta (sin internet,
   // túnel caído, timeout) vale false y los demás campos vienen de la última copia guardada o de los
   // valores por defecto: en ese caso "configurado: false" NO significa "falta el wizard", significa
@@ -42,6 +44,7 @@ const EMPRESA_DEFECTO: EmpresaPublica = {
   dominioCalidad: "",
   configurado: false,
   actualizadoEn: "",
+  integraActiva: false,
   verificada: false,
 };
 

@@ -135,6 +135,16 @@ export const PERMISOS = [
     descripcion: "Registrar, editar y borrar suspensiones del servicio",
   },
   {
+    clave: "integra_ver",
+    nombre: "Integrasoft",
+    descripcion: "Ver el estado de la sincronización de suscriptores con Integrasoft y su historial",
+  },
+  {
+    clave: "integra_avanzado",
+    nombre: "Integrasoft (avanzado)",
+    descripcion: "Sincronizar ahora y simular la sincronización de suscriptores con Integrasoft",
+  },
+  {
     clave: "calidad_agua_ver",
     nombre: "Calidad de agua",
     descripcion: "Ver las muestras, el dashboard del IRCA y los informes de calidad de agua",

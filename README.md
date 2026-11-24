@@ -15,6 +15,7 @@ Aplicación web interna para la gestión operativa y ambiental de un acueducto c
 - [Puesta en marcha (desarrollo)](#puesta-en-marcha-desarrollo)
 - [Despliegue a producción](#despliegue-a-producción)
 - [Versiones y actualizaciones de la app](#versiones-y-actualizaciones-de-la-app)
+- [Integración con Integrasoft (ControlBlue)](#integración-con-integrasoft-controlblue)
 - [Migraciones de Prisma](#migraciones-de-prisma)
 - [Almacenamiento de archivos (MinIO)](#almacenamiento-de-archivos-minio)
 - [Copias de seguridad](#copias-de-seguridad)
@@ -193,6 +194,32 @@ El número se muestra al final de la barra lateral («Fluvi vX.Y.Z»; el tooltip
 - `frontend/public/sw-extra.js` (lo importa el service worker) existe solo para el paso de la versión que se activaba sola a esta: la primera vez se activa de inmediato y deja una marca en el caché `fluvi-actualizacion-gradual`; desde la versión siguiente espera. No hace falta tocarlo ni quitarlo.
 - `nginx.conf` sirve `sw.js`, `sw-extra.js`, `index.html` y `version.json` sin caché; cualquier otro `.js` va con caché de un año (tienen hash en el nombre).
 - **Cómo probarlo:** el navegador integrado de Claude Code no soporta service workers. Se probó con un Chrome sin interfaz (`puppeteer-core`) y nginx real, cambiando la imagen detrás del mismo puerto como en un despliegue (versión vieja → nueva → siguiente).
+
+---
+
+## Integración con Integrasoft (ControlBlue)
+
+Fluvi mantiene sus suscriptores al día copiándolos desde el SQL Server de Integrasoft (ControlBlue), que corre en el mismo servidor que Docker. **La base de Fluvi sigue siendo la de Fluvi**: no se extrae ni se reemplaza la de Integrasoft, solo se lee una tabla y se actualizan unos pocos datos de cada suscriptor. **Solo lectura**: Fluvi nunca escribe en Integrasoft. **Integrasoft manda** en esos datos: Fluvi se deja igual que Integrasoft.
+
+- **Qué se lee:** `ACBUM_CONTROLB.dbo.T_PREDIOS` (unas 4300 filas, una por predio) y el nombre del barrio de `T_ASENTAMIENTOS`. No se trae su facturación, cartera, pagos ni histórico de lecturas. La llave es el NUID = `Suscriptor.codigo`.
+- **Qué se actualiza en cada suscriptor:** nombre (`NOMTER_PREDIOS`), identificación, dirección catastral y comercial, barrio, estrato, **ruta = `CODIGOALTERNO_PREDIOS`**, estado del predio (`ESTADO_PREDIOS`), acueducto (`SERVACUEDUCTO`) y alcantarillado (`SERVALCANTARILLADO`). Si cambia el nombre se recalculan los nombres separados.
+- **Qué NO se toca:** coordenadas, medidores, lecturas, cotitulares, estado de facturación, suspensión por mora y consumo predeterminado. Un suscriptor que no está en Integrasoft **no se borra** (sale en el reporte); un predio nuevo se crea.
+- **Cuándo:** sola cada `INTEGRA_SYNC_MINUTOS` (5 = casi en tiempo real; 0 = desactivada) y a mano desde *Panel de administración → Integrasoft*, con **Simular** (informa qué cambiaría sin aplicar nada) y **Sincronizar ahora**. Se copia a la base de Fluvi en vez de consultar Integrasoft en cada pantalla, para que Fluvi siga funcionando aunque Integrasoft esté caído y para no cargar su servidor.
+- **Salvaguardas** (`lib/integra/mapeo.ts › evaluarSeguridad`): una corrida no se aplica si Integrasoft devuelve 0 predios o menos del 80 % de los de Fluvi; una automática tampoco si implica más de max(200, 10 % de los suscriptores) cambios (hay que revisarla con *Simular* y aplicarla a mano). Cada campo cambiado queda en el *Historial de cambios* como «Integrasoft (automático)»; cada corrida con cambios o errores se guarda en `SincronizacionIntegra` (90 días).
+- **Permisos:** `integra_ver` (ver el estado y el historial) e `integra_avanzado` (simular y sincronizar). Solo el rol admin los recibe por defecto.
+- **Código:** `backend/src/lib/integra/` (`mapeo.ts` reglas puras y probadas, `conexion.ts` lectura con el paquete `mssql`, `sincronizacion.ts` aplicar + cron), `routes/administracion/integra.ts` (`/api/integra`) y `frontend/src/components/integra/IntegraTab.tsx`.
+
+**Configuración.** Variables en el `.env` (ver `.env.example`): `INTEGRA_SQL_HOST` (`host.docker.internal`), `INTEGRA_SQL_PORT`, `INTEGRA_SQL_DB` (`ACBUM_CONTROLB`), `INTEGRA_SQL_USER`, `INTEGRA_SQL_PASSWORD` e `INTEGRA_SYNC_MINUTOS`. El usuario de SQL Server debe ser de **solo lectura**, con SELECT únicamente sobre las dos tablas:
+
+```sql
+CREATE LOGIN fluvi_lectura WITH PASSWORD = N'<clave larga>', DEFAULT_DATABASE = ACBUM_CONTROLB, CHECK_EXPIRATION = OFF, CHECK_POLICY = ON;
+USE ACBUM_CONTROLB;
+CREATE USER fluvi_lectura FOR LOGIN fluvi_lectura;
+GRANT SELECT ON dbo.T_PREDIOS TO fluvi_lectura;
+GRANT SELECT ON dbo.T_ASENTAMIENTOS TO fluvi_lectura;
+```
+
+La base de ControlBlue está en nivel de compatibilidad 100 (SQL Server 2008): no admite `STRING_AGG` y similares; para explorarla con `sqlcmd` conviene consultar desde `master` con nombres de tres partes. Tras cambiar el `.env`, `docker compose -f docker-compose.prod.yml up -d backend` aplica las variables (y las migraciones pendientes).
 
 ---
 

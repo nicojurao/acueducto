@@ -12,13 +12,16 @@ import {
   ShieldCheck,
   History,
   Building2,
+  RefreshCcw,
 } from "lucide-react";
 import { api } from "../api/client";
+import { useAuth } from "../contexts/AuthContext";
 import UsuariosPage from "./UsuariosPage";
 import AuditoriaPage from "./AuditoriaPage";
 import RolesPage from "./RolesPage";
 import HistorialPage from "./HistorialPage";
 import EmpresaTab from "../components/empresa/EmpresaTab";
+import IntegraTab from "../components/integra/IntegraTab";
 import { useToast } from "../contexts/ToastContext";
 import { useMensajeProgresivo } from "../lib/useMensajeProgresivo";
 
@@ -45,14 +48,18 @@ function formatBytes(bytesStr: string): string {
   return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${unidades[i]}`;
 }
 
-type Tab = "resumen" | "empresa" | "usuarios" | "roles" | "historial" | "auditoria";
+type Tab = "resumen" | "empresa" | "integra" | "usuarios" | "roles" | "historial" | "auditoria";
 
 export default function AdminPage() {
+  const { usuario } = useAuth();
   const [tab, setTab] = useState<Tab>("resumen");
+  // La pestaña de Integrasoft tiene sus propios permisos (integra_ver / integra_avanzado).
+  const veIntegra = usuario?.permisos?.some((p) => p === "integra_ver" || p === "integra_avanzado") ?? false;
 
   const tabs: { id: Tab; label: string; icon: typeof LayoutGrid }[] = [
     { id: "resumen", label: "Resumen del sistema", icon: LayoutGrid },
     { id: "empresa", label: "Empresa", icon: Building2 },
+    ...(veIntegra ? [{ id: "integra" as Tab, label: "Integrasoft", icon: RefreshCcw }] : []),
     { id: "usuarios", label: "Usuarios", icon: UserCog },
     { id: "roles", label: "Roles y permisos", icon: ShieldCheck },
     { id: "historial", label: "Historial de cambios", icon: History },
@@ -85,6 +92,7 @@ export default function AdminPage() {
 
       {tab === "resumen" && <ResumenSistema />}
       {tab === "empresa" && <EmpresaTab />}
+      {tab === "integra" && veIntegra && <IntegraTab />}
       {tab === "usuarios" && <UsuariosPage />}
       {tab === "roles" && <RolesPage />}
       {tab === "historial" && <HistorialPage />}

@@ -51,6 +51,17 @@ services:
       SMTP_USER: ${SMTP_USER}
       SMTP_PASS: ${SMTP_PASS}
       SMTP_FROM: ${SMTP_FROM}
+      # Sincronización de suscriptores con Integrasoft (SQL Server local, usuario de SOLO LECTURA).
+      # Sin estas variables la integración queda desactivada y Fluvi funciona igual que antes.
+      INTEGRA_SQL_HOST: ${INTEGRA_SQL_HOST:-}
+      INTEGRA_SQL_PORT: ${INTEGRA_SQL_PORT:-1433}
+      INTEGRA_SQL_DB: ${INTEGRA_SQL_DB:-ACBUM_CONTROLB}
+      INTEGRA_SQL_USER: ${INTEGRA_SQL_USER:-}
+      INTEGRA_SQL_PASSWORD: ${INTEGRA_SQL_PASSWORD:-}
+      INTEGRA_SYNC_MINUTOS: ${INTEGRA_SYNC_MINUTOS:-0}
+    # INTEGRA_SQL_HOST=host.docker.internal: el SQL Server de Integrasoft corre en la máquina anfitriona
+    # (Docker Desktop de Windows ya resuelve ese nombre solo; en un Linux habría que agregar
+    # `extra_hosts: ["host.docker.internal:host-gateway"]`).
     ports:
       - "3001:3001"
     volumes:

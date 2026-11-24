@@ -130,7 +130,7 @@ historialRouter.get("/export", async (req, res) => {
     campo: i.campo,
     valorAnterior: i.valorAnterior ?? "",
     valorNuevo: i.valorNuevo ?? "",
-    usuario: i.usuario?.nombre ?? "-",
+    usuario: i.usuario?.nombre ?? (i.origen === "integrasoft" ? "Integrasoft (automático)" : "-"),
   }));
 
   const buffer = await crearInformeExcel(

@@ -246,6 +246,8 @@ model HistorialCambio {
   valorNuevo    String?
   usuarioId     Int?
   usuario       Usuario?  @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  // "integrasoft" = cambio automático de la sincronización con Integrasoft (no tiene usuario).
+  origen        String?
   fecha         DateTime  @default(now())
 
   @@index([entidad, entidadId])
@@ -1449,4 +1451,28 @@ model CargaPdf {
   createdAt      DateTime @default(now())
 
   @@index([codigoMuestra])
+}
+
+// Cada corrida de la sincronización de suscriptores con Integrasoft (ControlBlue). Las automáticas solo
+// se guardan si cambiaron algo o fallaron (si no, serían ~288 filas al día sin información); las
+// manuales y las simulaciones siempre. `detalle` guarda los cambios y problemas (con tope) para poder
+// revisarlos después: { cambios: [{codigo, nombre, cambios: [{campo, antes, despues}]}], nuevos, soloEnFluvi, problemas }.
+model SincronizacionIntegra {
+  id             Int       @id @default(autoincrement())
+  inicio         DateTime  @default(now())
+  fin            DateTime?
+  origen         String // "automatica" | "manual"
+  simulacion     Boolean   @default(false)
+  estado         String // "ok" | "error" | "abortada"
+  leidos         Int       @default(0)
+  creados        Int       @default(0)
+  actualizados   Int       @default(0)
+  sinCambios     Int       @default(0)
+  soloEnFluvi    Int       @default(0)
+  problemas      Int       @default(0)
+  mensaje        String?
+  detalle        Json?
+  usuarioNombre  String?
+
+  @@index([inicio])
 }
