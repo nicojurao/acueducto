@@ -3,6 +3,10 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.3.1 — 2026-11-26
+
+- **Formulario público de PQR:** ya no se recarga solo mientras el ciudadano escribe. Pasaba una vez, en quien tenía guardada una versión vieja del sitio de PQRS, al actualizarse a la fuerza. En los sitios públicos (PQRS y documentos) la versión nueva ahora se activa cuando el visitante cierra la página; en la app operativa sigue el aviso con cuenta regresiva.
+
 ## 1.3.0 — 2026-11-26
 
 - **Eliminar una PQR** (solo administradores, permiso nuevo «PQRS (eliminar)»): botón «Eliminar» en el detalle de la PQR, con confirmación escribiendo el radicado. Se borran sus mensajes, fotos y adjuntos; las facturas, notas, acuerdos de pago y suspensiones que la citaban se conservan sin el vínculo. Deja de aparecer en el reporte del SUI, así que es para duplicados o pruebas. Queda registrado en el Historial de cambios (filtro «PQR eliminadas») quién la eliminó y cuál era.
