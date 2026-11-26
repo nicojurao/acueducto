@@ -6,6 +6,7 @@ import { generarConstanciaPqrPdf } from "../../lib/pqrConstancia.js";
 import { guardarArchivo, borrarArchivos } from "../../lib/storage.js";
 import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
 import { logger } from "../../lib/logger.js";
+import { requirePermiso } from "../../middleware/auth.js";
 import { fechaLegibleColombia, horaLegibleColombia } from "../../lib/fechaColombia.js";
 import { obtenerEmpresa } from "../../lib/empresaCache.js";
 import { TIPOS_TRAMITE, TIPOS_RESPUESTA, TIPOS_NOTIFICACION } from "../../lib/suiCausales.js";
@@ -417,6 +418,47 @@ pqrsRouter.get("/:id/constancia.pdf", async (req, res) => {
   });
   if (!pqr) return res.status(404).json({ error: "No encontrada" });
   await generarConstanciaPqrPdf(res, pqr);
+});
+
+// Eliminar una PQR de forma permanente. Solo con el permiso pqrs_eliminar (por defecto, solo el rol
+// admin) — además del pqrs_avanzado que ya exige el montaje en index.ts para cualquier escritura.
+// Pensado para duplicados, pruebas o radicaciones basura: una PQR eliminada deja de aparecer en el
+// reporte del SUI, así que no es la forma de «cerrar» una PQR real (para eso está el estado).
+// Resguardos: el cuerpo debe traer { confirmacion } igual al radicado (o «#<id>» si no tiene), para
+// que un clic accidental o un script no borren nada; y queda un renglón en el historial de cambios
+// con quién la eliminó y qué era, porque la PQR en sí deja de existir.
+// Se borran en cascada sus mensajes; facturas, notas, acuerdos de pago y suspensiones que la
+// citaban quedan sin el vínculo (onDelete: SetNull), no se borran. Fotos y adjuntos se borran de
+// MinIO DESPUÉS de la base de datos (si la BD falla no se pierde ningún archivo).
+pqrsRouter.delete("/:id", requirePermiso("pqrs_eliminar"), async (req, res) => {
+  const id = Number(req.params.id);
+  const pqr = await prisma.pqr.findUnique({ where: { id }, include: { mensajes: { select: { archivos: true } } } });
+  if (!pqr) return res.status(404).json({ error: "No encontrada" });
+
+  const esperado = pqr.numeroRadicado ?? `#${pqr.id}`;
+  const confirmacion = String(req.body?.confirmacion ?? "").trim();
+  if (confirmacion.toUpperCase() !== esperado.toUpperCase()) {
+    return res.status(400).json({ error: `Para eliminarla escribe exactamente el radicado: ${esperado}` });
+  }
+
+  const archivos = [...pqr.fotos, ...pqr.mensajes.flatMap((m) => m.archivos)];
+  const radicadaEl = pqr.createdAt.toISOString().slice(0, 10);
+  await prisma.$transaction([
+    prisma.historialCambio.create({
+      data: {
+        entidad: "pqr",
+        entidadId: pqr.id,
+        campo: "PQR eliminada",
+        valorAnterior: `${esperado} — ${pqr.nombre} (estado: ${pqr.estado}, radicada el ${radicadaEl}, ${pqr.mensajes.length} mensajes)`,
+        valorNuevo: null,
+        usuarioId: req.usuario!.id,
+      },
+    }),
+    prisma.pqr.delete({ where: { id } }),
+  ]);
+  await borrarArchivos(archivos);
+  logger.info({ pqrId: pqr.id, radicado: esperado, usuarioId: req.usuario!.id, archivos: archivos.length }, "PQR eliminada");
+  res.json({ ok: true, radicado: esperado, archivosBorrados: archivos.length });
 });
 
 pqrsRouter.put("/:id/estado", async (req, res) => {

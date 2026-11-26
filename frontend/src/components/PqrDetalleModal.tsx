@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Send, Loader2, Tag, Paperclip, CheckCircle2, FileDown } from "lucide-react";
+import { X, Send, Loader2, Tag, Paperclip, CheckCircle2, FileDown, Trash2 } from "lucide-react";
 import { api, urlFoto, PqrResumen, EstadoPqr, GrupoCausal, CatalogoSui } from "../api/client";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
@@ -41,6 +41,11 @@ export default function PqrDetalleModal({
 }) {
   const { usuario } = useAuth();
   const puedeAvanzado = usuario?.permisos?.includes("pqrs_avanzado") ?? false;
+  // Eliminar: permiso propio (por defecto solo el rol admin). El backend además exige pqrs_avanzado.
+  const puedeEliminar = (usuario?.permisos?.includes("pqrs_eliminar") && puedeAvanzado) ?? false;
+  const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
+  const [textoConfirmacion, setTextoConfirmacion] = useState("");
+  const [eliminando, setEliminando] = useState(false);
   const { mostrar, mostrarError } = useToast();
   const { saliendo, cerrar } = useCierreAnimado(onClose);
   const [pqr, setPqr] = useState(pqrInicial);
@@ -87,6 +92,24 @@ export default function PqrDetalleModal({
       mostrarError(err, "no se pudo descargar la constancia");
     } finally {
       setDescargandoConstancia(false);
+    }
+  }
+
+  // Lo que hay que escribir para confirmar: el radicado (o «#id» si no tiene).
+  const radicadoConfirmacion = pqr.numeroRadicado ?? `#${pqr.id}`;
+  const confirmacionCorrecta = textoConfirmacion.trim().toUpperCase() === radicadoConfirmacion.toUpperCase();
+
+  async function eliminarPqr() {
+    if (!confirmacionCorrecta) return;
+    setEliminando(true);
+    try {
+      await api.pqrs.eliminar(pqr.id, textoConfirmacion.trim());
+      mostrar(`PQR ${radicadoConfirmacion} eliminada.`, "exito");
+      onCambio();
+      cerrar();
+    } catch (err) {
+      mostrarError(err, "no se pudo eliminar la PQR");
+      setEliminando(false);
     }
   }
 
@@ -167,6 +190,19 @@ export default function PqrDetalleModal({
               {descargandoConstancia ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
               Constancia
             </button>
+            {puedeEliminar && (
+              <button
+                onClick={() => {
+                  setConfirmandoEliminar(true);
+                  setTextoConfirmacion("");
+                }}
+                title="Eliminar esta PQR (solo administradores)"
+                className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+              >
+                <Trash2 className="h-4 w-4" />
+                Eliminar
+              </button>
+            )}
             <button onClick={cerrar} className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
               <X className="h-5 w-5" />
             </button>
@@ -174,6 +210,43 @@ export default function PqrDetalleModal({
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+          {confirmandoEliminar && (
+            <div className="rounded-xl border border-red-300 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30">
+              <p className="text-sm font-semibold text-red-800 dark:text-red-300">¿Eliminar la PQR {radicadoConfirmacion} de forma permanente?</p>
+              <p className="mt-1 text-sm text-red-700 dark:text-red-300/90">
+                Se borran sus mensajes, fotos y adjuntos, y deja de aparecer en el reporte del SUI. No se puede deshacer. Úsalo solo para
+                duplicados o pruebas: para dar por terminada una PQR real cámbiale el estado. Queda registrado en el historial quién la
+                eliminó.
+              </p>
+              <label className="mt-3 block text-xs font-medium text-red-800 dark:text-red-300">
+                Para confirmar, escribe el radicado <strong>{radicadoConfirmacion}</strong>
+                <input
+                  value={textoConfirmacion}
+                  onChange={(e) => setTextoConfirmacion(e.target.value)}
+                  autoFocus
+                  className={`${inputClass} mt-1 w-full`}
+                  placeholder={radicadoConfirmacion}
+                />
+              </label>
+              <div className="mt-3 flex flex-wrap justify-end gap-2">
+                <button
+                  onClick={() => setConfirmandoEliminar(false)}
+                  disabled={eliminando}
+                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={eliminarPqr}
+                  disabled={!confirmacionCorrecta || eliminando}
+                  className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {eliminando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                  Eliminar definitivamente
+                </button>
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${ESTADO_COLORS[pqr.estado]}`}>
               {ESTADO_LABELS[pqr.estado]}

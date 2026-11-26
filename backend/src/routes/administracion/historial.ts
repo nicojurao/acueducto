@@ -10,6 +10,7 @@ const ENTIDAD_LABELS: Record<string, string> = {
   usuario: "Usuario",
   item_inventario: "Ítem de inventario",
   muestra_agua: "Muestra de agua",
+  pqr: "PQR",
 };
 
 function fmtFecha(fecha: Date): string {
@@ -44,7 +45,7 @@ function construirWhere(query: Record<string, unknown>) {
 // Los nombres de medidor/suscriptor/etc. se resuelven en consultas adicionales (una por tipo de
 // entidad, no una por fila) para no caer en N+1 con listas grandes — la usan tanto el listado
 // paginado como el export a Excel (que trae todo, sin paginar).
-async function resolverNombresEntidad<T extends { entidad: string; entidadId: number }>(items: T[]) {
+async function resolverNombresEntidad<T extends { entidad: string; entidadId: number; valorAnterior: string | null }>(items: T[]) {
   const idsMedidor = [...new Set(items.filter((i) => i.entidad === "medidor").map((i) => i.entidadId))];
   const idsSuscriptor = [...new Set(items.filter((i) => i.entidad === "suscriptor").map((i) => i.entidadId))];
   const idsUsuario = [...new Set(items.filter((i) => i.entidad === "usuario").map((i) => i.entidadId))];
@@ -84,6 +85,9 @@ async function resolverNombresEntidad<T extends { entidad: string; entidadId: nu
         ? nombreItemInventario.get(i.entidadId) ?? `#${i.entidadId}`
         : i.entidad === "muestra_agua"
         ? nombreMuestraAgua.get(i.entidadId) ?? `#${i.entidadId}`
+        : i.entidad === "pqr"
+        ? // La PQR ya no existe (el único renglón de PQR es su eliminación): el radicado va al inicio del valor anterior.
+          (i.valorAnterior ?? "").split(" — ")[0] || `#${i.entidadId}`
         : nombreSuscriptor.get(i.entidadId) ?? `#${i.entidadId}`,
   }));
 }

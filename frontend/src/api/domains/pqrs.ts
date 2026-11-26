@@ -94,6 +94,13 @@ export const pqrsApi = {
   descargarConstancia: (id: number) => descargarArchivo(`/api/pqrs/${id}/constancia.pdf`, `constancia-pqr-${id}.pdf`, true),
   cambiarEstado: (id: number, estado: EstadoPqr) =>
     request<PqrResumen>(`/api/pqrs/${id}/estado`, { method: "PUT", body: JSON.stringify({ estado }) }),
+  // Eliminación permanente (permiso pqrs_eliminar). «confirmacion» debe ser el radicado (o «#<id>»): el
+  // backend lo vuelve a comprobar.
+  eliminar: (id: number, confirmacion: string) =>
+    request<{ ok: boolean; radicado: string; archivosBorrados: number }>(`/api/pqrs/${id}`, {
+      method: "DELETE",
+      body: JSON.stringify({ confirmacion }),
+    }),
   clasificar: (id: number, data: { tipoTramite?: number | null; causal?: GrupoCausal | null; detalleCausal?: number | null; fechaTrasladoSspd?: string | null }) =>
     request<PqrResumen>(`/api/pqrs/${id}/clasificacion`, { method: "PUT", body: JSON.stringify(data) }),
   enviarMensaje: (

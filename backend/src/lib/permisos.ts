@@ -73,6 +73,11 @@ export const PERMISOS = [
     nombre: "PQRS (avanzado)",
     descripcion: "Cambiar el estado de una PQR y registrar una respuesta",
   },
+  {
+    clave: "pqrs_eliminar",
+    nombre: "PQRS (eliminar)",
+    descripcion: "Eliminar una PQR de forma permanente (con sus mensajes y archivos). Solo administradores",
+  },
   { clave: "catalogos", nombre: "Catálogos", descripcion: "Marcas, modelos y diámetros de medidores" },
   { clave: "dashboard", nombre: "Dashboard", descripcion: "KPIs, gráficas y consumos atípicos" },
   { clave: "reportes", nombre: "Reportes", descripcion: "Reportes de consumo y facturación" },

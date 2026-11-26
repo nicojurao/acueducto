@@ -3,6 +3,10 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.3.0 — 2026-11-26
+
+- **Eliminar una PQR** (solo administradores, permiso nuevo «PQRS (eliminar)»): botón «Eliminar» en el detalle de la PQR, con confirmación escribiendo el radicado. Se borran sus mensajes, fotos y adjuntos; las facturas, notas, acuerdos de pago y suspensiones que la citaban se conservan sin el vínculo. Deja de aparecer en el reporte del SUI, así que es para duplicados o pruebas. Queda registrado en el Historial de cambios (filtro «PQR eliminadas») quién la eliminó y cuál era.
+
 ## 1.2.0 — 2026-11-24
 
 - **Sincronización de suscriptores con Integrasoft (ControlBlue):** Fluvi lee los predios del SQL Server de Integrasoft (solo lectura) cada 5 minutos y se deja igual que Integrasoft: nombre, identificación, direcciones, barrio, estrato, ruta (código alterno), estado del predio, acueducto y alcantarillado. Los predios nuevos se crean; los que no están en Integrasoft no se borran. No se tocan coordenadas, medidores, lecturas ni cotitulares.

@@ -2,7 +2,7 @@ import { request, requestMultipart, descargarArchivo } from "../core.js";
 
 export interface HistorialCambio {
   id: number;
-  entidad: "medidor" | "suscriptor" | "usuario" | "item_inventario" | "muestra_agua";
+  entidad: "medidor" | "suscriptor" | "usuario" | "item_inventario" | "muestra_agua" | "pqr";
   entidadId: number;
   entidadNombre?: string;
   campo: string;
