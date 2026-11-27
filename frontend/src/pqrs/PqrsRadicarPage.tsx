@@ -15,6 +15,9 @@ export default function PqrsRadicarPage() {
   const [documento, setDocumento] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [busquedaHecha, setBusquedaHecha] = useState(false);
+  // true: la persona eligió «continuar sin buscar» (no buscó ningún documento, así que no se le
+  // dice «no encontramos ese documento»).
+  const [sinDocumento, setSinDocumento] = useState(false);
   const [tercero, setTercero] = useState<PqrsTercero | null>(null);
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
@@ -47,6 +50,7 @@ export default function PqrsRadicarPage() {
   async function buscar(e: React.FormEvent) {
     e.preventDefault();
     if (!documento.trim()) return;
+    setSinDocumento(false);
     setBuscando(true);
     setError(null);
     try {
@@ -67,6 +71,7 @@ export default function PqrsRadicarPage() {
 
   function continuarSinBuscar() {
     setTercero(null);
+    setSinDocumento(true);
     setBusquedaHecha(true);
   }
 
@@ -268,10 +273,29 @@ export default function PqrsRadicarPage() {
                   </button>
                 </div>
               ) : (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
-                  <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
-                    No encontramos ese documento registrado — no hay problema, completa tus datos abajo.
-                  </p>
+                <div
+                  className={
+                    sinDocumento
+                      ? "rounded-xl border border-brand-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                      : "rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10"
+                  }
+                >
+                  {sinDocumento ? (
+                    <p className="mb-3 text-sm text-slate-700 dark:text-slate-300">
+                      Completa tus datos para continuar.{" "}
+                      <button
+                        type="button"
+                        onClick={() => setBusquedaHecha(false)}
+                        className="text-xs text-brand-700 hover:underline dark:text-brand-400"
+                      >
+                        Mejor busco mi documento
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
+                      No encontramos ese documento registrado — no hay problema, completa tus datos abajo.
+                    </p>
+                  )}
                   <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
                     Nombre completo
                   </label>

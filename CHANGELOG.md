@@ -3,6 +3,10 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.5.1 — 2026-11-27
+
+- **Formulario público de PQR:** quien elige «continuar sin buscar» ya no ve «No encontramos ese documento registrado» (no había buscado ninguno). Ahora dice «Completa tus datos para continuar» con un enlace para volver a buscar el documento.
+
 ## 1.5.0 — 2026-11-27
 
 - **¿Le llegó el correo al ciudadano?** Con el seguimiento de entrega activado (Administración → Empresa → Seguimiento de entrega de correos), Brevo le avisa a Fluvi qué pasó con cada correo y el detalle de la PQR lo muestra: «Entregado», «Entregado y abierto», «No llegó: la dirección no existe» (con el motivo) o «Entrega aplazada». Botón «Ver seguimiento» con todos los avisos y su hora. «Abierto» es un indicio: Apple Mail abre todo solo (esas aperturas se muestran aparte y no cuentan) y quien bloquea imágenes lo puede leer sin que se registre.
