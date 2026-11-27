@@ -12,6 +12,14 @@ export interface PqrMensaje {
   createdAt: string;
 }
 
+// Un predio (suscriptor) al que se puede saltar desde una PQR.
+export interface PredioPqr {
+  id: number;
+  codigo: string;
+  direccion: string | null;
+  barrioCat: { nombre: string } | null;
+}
+
 export interface PqrResumen {
   id: number;
   numeroRadicado: string | null;
@@ -33,7 +41,16 @@ export interface PqrResumen {
   fechaTrasladoSspd: string | null;
   createdAt: string;
   updatedAt: string;
-  tercero: { id: number; tipoDocumento: string; numeroDocumento: string | null; nombre: string; email: string | null; telefono: string | null } | null;
+  tercero: {
+    id: number;
+    tipoDocumento: string;
+    numeroDocumento: string | null;
+    nombre: string;
+    email: string | null;
+    telefono: string | null;
+    // predios del tercero (para saltar a su ficha si la PQR no quedó ligada a uno)
+    suscriptores?: PredioPqr[];
+  } | null;
   suscriptor: { id: number; codigo: string; nombre: string; direccion: string | null; barrioCat: { nombre: string } | null } | null;
   // correos al ciudadano con problemas: no han salido (pendientes de reintento o fallidos) o salieron
   // pero Brevo avisó que no llegaron (rebote)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageSquareWarning, ChevronLeft, ChevronRight, FileBarChart, History, SlidersHorizontal, MailWarning } from "lucide-react";
+import { MessageSquareWarning, ChevronLeft, ChevronRight, FileBarChart, History, SlidersHorizontal, MailWarning, Home } from "lucide-react";
 import { api, PqrResumen, EstadoPqr } from "../api/client";
 import { useAuth } from "../contexts/AuthContext";
 import { useEsMovil } from "../lib/useEsMovil";
@@ -13,6 +13,8 @@ import ReporteSuiPanel from "../components/ReporteSuiPanel";
 import TrazabilidadPqrPanel from "../components/TrazabilidadPqrPanel";
 import ParametrizacionPqrPanel from "../components/ParametrizacionPqrPanel";
 import ThOrdenable, { Orden, alternarOrden } from "../components/ThOrdenable";
+import SuscriptorDetailModal from "../components/SuscriptorDetailModal";
+import { describirPredio, prediosDePqr, puedeVerPredios } from "../lib/prediosPqr";
 
 const TAMANOS_PAGINA = [5, 10, 25, 50, 100];
 
@@ -117,6 +119,9 @@ export default function PqrsPage() {
   const [fechaHasta, setFechaHasta] = useState("");
   const [orden, setOrden] = useState<Orden>(ORDEN_INICIAL);
   const [seleccionada, setSeleccionada] = useState<PqrResumen | null>(null);
+  // Ficha del predio abierta desde la casita de la lista.
+  const [predioAbierto, setPredioAbierto] = useState<number | null>(null);
+  const verPredios = puedeVerPredios(usuario?.permisos);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 300);
@@ -212,6 +217,7 @@ export default function PqrsPage() {
         radicadas, luego las en proceso, las resueltas y las cerradas, con la más reciente arriba en cada grupo. Haz
         clic en el título de una columna para ordenar por ella (Fecha empieza por las más recientes), y en una fila
         para ver el detalle, cambiar el estado y registrar una respuesta.
+        {verPredios && " La casita junto al radicado abre la ficha del predio (consumo, lecturas, medidor)."}
       </p>
 
       {reporteSuiAbierto && <ReporteSuiPanel key={reporteSuiKey} onVerPqr={verPqrPorId} />}
@@ -333,6 +339,27 @@ export default function PqrsPage() {
                   <td className="whitespace-nowrap px-4 py-2.5 font-medium text-slate-800 dark:text-slate-100">
                     <span className="inline-flex items-center gap-1.5">
                       {p.numeroRadicado ?? `#${p.id}`}
+                      {verPredios && prediosDePqr(p).length > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            // Sin esto el clic también abriría la PQR (la fila entera es clickeable).
+                            e.stopPropagation();
+                            const predios = prediosDePqr(p);
+                            if (predios.length === 1) setPredioAbierto(predios[0].id);
+                            else abrirDetalle(p); // varios predios del tercero: se elige en el detalle
+                          }}
+                          title={
+                            prediosDePqr(p).length === 1
+                              ? `Ver el predio ${describirPredio(prediosDePqr(p)[0])}`
+                              : `El tercero tiene ${prediosDePqr(p).length} predios: abre la PQR para elegir`
+                          }
+                          aria-label="Ver predio"
+                          className="rounded p-0.5 text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-slate-800"
+                        >
+                          <Home className="h-4 w-4" />
+                        </button>
+                      )}
                       {(p._count?.correos ?? 0) > 0 && (
                         <span title="Hay correos al ciudadano que no salieron o que no le llegaron: ábrela para ver el detalle o reenviarlos">
                           <MailWarning className="h-4 w-4 text-amber-500" aria-label="Correo no enviado o no entregado" />
@@ -362,6 +389,7 @@ export default function PqrsPage() {
       {!cargando && <Paginacion total={total} pagina={pagina} totalPaginas={totalPaginas} setPagina={setPagina} />}
 
       {seleccionada && <PqrDetalleModal pqr={seleccionada} onClose={cerrarDetalle} onCambio={alCambiar} />}
+      {predioAbierto !== null && <SuscriptorDetailModal suscriptorId={predioAbierto} onClose={() => setPredioAbierto(null)} />}
     </div>
   );
 }

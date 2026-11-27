@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Send, Loader2, Tag, Paperclip, CheckCircle2, FileDown, Trash2, Pencil } from "lucide-react";
+import { X, Send, Loader2, Tag, Paperclip, CheckCircle2, FileDown, Trash2, Pencil, Home } from "lucide-react";
 import { api, urlFoto, PqrResumen, EstadoPqr, GrupoCausal, CatalogoSui } from "../api/client";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
@@ -8,6 +8,8 @@ import { inputClass } from "../lib/ui";
 import { comprimirFotos } from "../lib/comprimirImagen";
 import CorreosPqr from "./CorreosPqr";
 import AreaTextoAmpliable from "./AreaTextoAmpliable";
+import SuscriptorDetailModal from "./SuscriptorDetailModal";
+import { describirPredio, prediosDePqr, puedeVerPredios } from "../lib/prediosPqr";
 
 function fmtFechaHora(fecha: string): string {
   return new Date(fecha).toLocaleString("es-CO", {
@@ -59,6 +61,9 @@ export default function PqrDetalleModal({
   const [emailEdit, setEmailEdit] = useState("");
   const [telefonoEdit, setTelefonoEdit] = useState("");
   const [guardandoContacto, setGuardandoContacto] = useState(false);
+  // Ficha del predio abierta encima de la PQR (p. ej. para revisar el consumo mientras se responde).
+  const [predioAbierto, setPredioAbierto] = useState<number | null>(null);
+  const verPredios = puedeVerPredios(usuario?.permisos);
 
   // Hilo de conversación: cada mensaje del funcionario puede ser solo una aclaración, o marcarse
   // como la respuesta final (ahí sí pide tipo de respuesta/notificación para el reporte SUI).
@@ -206,6 +211,7 @@ export default function PqrDetalleModal({
   const detallesDelGrupo = catalogo?.detalles.filter((d) => d.grupo === causal) ?? [];
 
   return (
+    <>
     <div
       className={`fixed inset-0 z-[2000] flex items-center justify-center bg-black/50 p-4 ${saliendo ? "animate-fade-out" : "animate-fade-in"}`}
       onClick={cerrar}
@@ -365,16 +371,33 @@ export default function PqrDetalleModal({
               </span>
             </div>
             {pqr.suscriptor && (
-              <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-                <strong className="font-semibold">Sobre el predio:</strong> NUID {pqr.suscriptor.codigo} —{" "}
-                {pqr.suscriptor.direccion ?? "sin dirección"}
-                {pqr.suscriptor.barrioCat ? ` (${pqr.suscriptor.barrioCat.nombre})` : ""}
-              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700 dark:text-slate-300">
+                <span>
+                  <strong className="font-semibold">Sobre el predio:</strong> {describirPredio(pqr.suscriptor)}
+                </span>
+                {verPredios && <BotonVerPredio onClick={() => setPredioAbierto(pqr.suscriptor!.id)} />}
+              </div>
             )}
             {pqr.tercero && (
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-500">
                 Vinculada al tercero {pqr.tercero.tipoDocumento} {pqr.tercero.numeroDocumento} — {pqr.tercero.nombre}
               </p>
+            )}
+            {/* Sin predio ligado: los predios del tercero, para poder ir a cualquiera. */}
+            {!pqr.suscriptor && verPredios && prediosDePqr(pqr).length > 0 && (
+              <div className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+                <p className="mb-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+                  {prediosDePqr(pqr).length === 1 ? "Predio de este tercero:" : "Predios de este tercero:"}
+                </p>
+                <ul className="space-y-1">
+                  {prediosDePqr(pqr).map((predio) => (
+                    <li key={predio.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>{describirPredio(predio)}</span>
+                      <BotonVerPredio onClick={() => setPredioAbierto(predio.id)} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
 
@@ -615,5 +638,23 @@ export default function PqrDetalleModal({
         </div>
       </div>
     </div>
+    {/* Fuera del modal de la PQR (no dentro de su contenido animado): se abre encima y, al cerrarla,
+        la PQR sigue igual, con la respuesta a medio escribir intacta. */}
+    {predioAbierto !== null && <SuscriptorDetailModal suscriptorId={predioAbierto} onClose={() => setPredioAbierto(null)} />}
+    </>
+  );
+}
+
+function BotonVerPredio({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title="Abrir la ficha del predio (consumo, lecturas, medidor) sin cerrar la PQR"
+      className="inline-flex items-center gap-1 rounded-md border border-brand-200 px-2 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:text-brand-400 dark:hover:bg-slate-800"
+    >
+      <Home className="h-3.5 w-3.5" />
+      Ver predio
+    </button>
   );
 }

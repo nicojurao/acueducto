@@ -3,6 +3,10 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.5.3 — 2026-11-27
+
+- **De la PQR al predio:** en el detalle de una PQR ligada a un predio, el botón «Ver predio» abre la ficha del predio (consumo, lecturas, medidor) encima de la PQR; al cerrarla, la PQR sigue igual, con la respuesta a medio escribir intacta. Si la PQR no quedó ligada a un predio pero sí a un tercero, se listan los predios de ese tercero, cada uno con su botón. En la lista de PQRS, una casita junto al radicado abre la ficha directamente (si el tercero tiene varios predios, abre la PQR para elegir). Solo aparece a quien tiene permiso de ver suscriptores.
+
 ## 1.5.2 — 2026-11-27
 
 - **Constancia de radicación (PDF), más compacta:** el número de radicado va en la franja azul de arriba, a la derecha (antes era un recuadro grande aparte), y el QR de seguimiento al lado de los datos de quien radica, en la primera hoja (antes iba al pie de la última y, con descripciones largas, quedaba solo en una hoja casi vacía). Los recuadros de datos son más bajos, la fecha y la hora van juntas y el predio cabe en una fila, así que la descripción empieza en la primera hoja. Una descripción larga sigue en la hoja siguiente con el título «(continúa)» (antes el recuadro se cortaba), y las hojas 2 en adelante llevan el radicado arriba y «Página X de Y» abajo.

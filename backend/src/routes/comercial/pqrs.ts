@@ -20,7 +20,22 @@ export const pqrsRouter = Router();
 const ESTADOS = ["radicada", "en_proceso", "resuelta", "cerrada"] as const;
 
 const includeDetalle = {
-  tercero: { select: { id: true, tipoDocumento: true, numeroDocumento: true, nombre: true, email: true, telefono: true } },
+  // Con sus predios: si la PQR no quedó ligada a un predio pero sí a un tercero, desde la PQR se
+  // puede saltar a la ficha de cualquiera de sus predios (p. ej. para revisar el consumo).
+  tercero: {
+    select: {
+      id: true,
+      tipoDocumento: true,
+      numeroDocumento: true,
+      nombre: true,
+      email: true,
+      telefono: true,
+      suscriptores: {
+        select: { id: true, codigo: true, direccion: true, barrioCat: { select: { nombre: true } } },
+        orderBy: { codigo: "asc" as const },
+      },
+    },
+  },
   suscriptor: { select: { id: true, codigo: true, nombre: true, direccion: true, barrioCat: { select: { nombre: true } } } },
   // Correos al ciudadano con problemas, para el aviso en la lista: los que no han salido (ya se
   // intentaron y siguen pendientes, o fallaron) y los que salieron pero Brevo avisó que no llegaron.
