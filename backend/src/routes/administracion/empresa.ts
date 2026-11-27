@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { randomBytes } from "node:crypto";
 import multer from "multer";
 import { prisma } from "../../lib/prisma.js";
 import { guardarArchivo, borrarArchivo } from "../../lib/storage.js";
@@ -29,13 +30,14 @@ empresaRouter.get("/", async (_req, res) => {
 });
 
 empresaRouter.put("/", async (req, res) => {
-  const datos: Record<string, string | number | undefined> = {};
+  const datos: Record<string, string | number | boolean | undefined> = {};
   for (const campo of CAMPOS_TEXTO) {
     if (req.body[campo] !== undefined) datos[campo] = String(req.body[campo]).trim();
   }
   if (req.body.smtpPort !== undefined) {
     datos.smtpPort = req.body.smtpPort === "" || req.body.smtpPort === null ? undefined : Number(req.body.smtpPort);
   }
+  if (typeof req.body.copiaCorreosPqrs === "boolean") datos.copiaCorreosPqrs = req.body.copiaCorreosPqrs;
 
   const actualizada = await prisma.empresa.upsert({
     where: { id: 1 },
@@ -44,6 +46,45 @@ empresaRouter.put("/", async (req, res) => {
   });
   invalidarEmpresaCache();
   res.json(actualizada);
+});
+
+// Seguimiento de entrega de correos (avisos de Brevo, ver routes/publico/correoEventos.ts). La clave no
+// pasa por el PUT de arriba: solo se genera aquí, al azar, o se borra para desactivar el seguimiento.
+async function estadoSeguimiento() {
+  const empresa = await prisma.empresa.findUnique({
+    where: { id: 1 },
+    select: { tokenEventosCorreo: true, dominioPqrs: true, dominioOperativo: true },
+  });
+  const [ultimo, avisos7Dias] = await Promise.all([
+    prisma.correoEvento.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    prisma.correoEvento.count({ where: { createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } } }),
+  ]);
+  const clave = empresa?.tokenEventosCorreo ?? null;
+  return {
+    activo: Boolean(clave),
+    ruta: clave ? `/api/publico/correo-eventos/${clave}` : null,
+    // Un dominio público (Brevo llama desde internet); si no hay, el panel usa el de la página.
+    dominio: empresa?.dominioPqrs || empresa?.dominioOperativo || null,
+    ultimoAviso: ultimo?.createdAt ?? null,
+    avisos7Dias,
+  };
+}
+
+empresaRouter.get("/eventos-correo", async (_req, res) => {
+  res.json(await estadoSeguimiento());
+});
+
+empresaRouter.post("/eventos-correo/clave", async (_req, res) => {
+  const clave = randomBytes(24).toString("base64url");
+  await prisma.empresa.upsert({ where: { id: 1 }, create: { id: 1, tokenEventosCorreo: clave }, update: { tokenEventosCorreo: clave } });
+  invalidarEmpresaCache();
+  res.json(await estadoSeguimiento());
+});
+
+empresaRouter.delete("/eventos-correo/clave", async (_req, res) => {
+  await prisma.empresa.updateMany({ where: { id: 1 }, data: { tokenEventosCorreo: null } });
+  invalidarEmpresaCache();
+  res.json(await estadoSeguimiento());
 });
 
 // Acción separada a propósito: guardar un paso del wizard nunca debe cerrar el wizard por

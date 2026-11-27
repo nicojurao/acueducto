@@ -20,6 +20,11 @@ export default function PqrsRadicarPage() {
   const [email, setEmail] = useState("");
   const [telefono, setTelefono] = useState("");
   const [suscriptorId, setSuscriptorId] = useState("");
+  // Revisión del correo al pasar al paso 2: dominio inexistente → se detiene; posible error de escritura
+  // → se sugiere la corrección. «correoConfirmado»: la persona dijo que su correo sí está bien.
+  const [revisandoCorreo, setRevisandoCorreo] = useState(false);
+  const [avisoCorreo, setAvisoCorreo] = useState<{ tipo: "error" | "sugerencia"; texto: string; sugerencia: string | null } | null>(null);
+  const [correoConfirmado, setCorreoConfirmado] = useState<string | null>(null);
 
   // Paso 2: el caso
   const [descripcion, setDescripcion] = useState("");
@@ -65,9 +70,42 @@ export default function PqrsRadicarPage() {
     setBusquedaHecha(true);
   }
 
-  function siguiente(e: React.FormEvent) {
+  async function siguiente(e: React.FormEvent) {
     e.preventDefault();
     if (!nombre.trim() || !email.trim() || !telefono.trim()) return;
+    const correo = email.trim();
+    if (correoConfirmado !== correo) {
+      setRevisandoCorreo(true);
+      try {
+        const r = await pqrsPublicoApi.verificarCorreo(correo);
+        if (!r.valido) {
+          setAvisoCorreo({ tipo: "error", texto: r.motivo ?? "Revisa que tu correo esté bien escrito.", sugerencia: r.sugerencia });
+          return;
+        }
+        if (r.sugerencia) {
+          setAvisoCorreo({ tipo: "sugerencia", texto: "¿Quisiste decir", sugerencia: r.sugerencia });
+          return;
+        }
+      } catch {
+        // Si la revisión no responde se sigue igual: el servidor vuelve a revisar el correo al radicar.
+      } finally {
+        setRevisandoCorreo(false);
+      }
+    }
+    setAvisoCorreo(null);
+    setPaso(2);
+  }
+
+  function usarSugerencia(sugerencia: string) {
+    setEmail(sugerencia);
+    setCorreoConfirmado(sugerencia);
+    setAvisoCorreo(null);
+    setPaso(2);
+  }
+
+  function confirmarCorreo() {
+    setCorreoConfirmado(email.trim());
+    setAvisoCorreo(null);
     setPaso(2);
   }
 
@@ -267,11 +305,54 @@ export default function PqrsRadicarPage() {
                   required
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setAvisoCorreo(null);
+                  }}
                   placeholder="tucorreo@ejemplo.com"
                   className={inputClass}
                 />
+                <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                  Aquí te llega la constancia y la respuesta: revisa que esté bien escrito.
+                </span>
               </label>
+              {avisoCorreo && (
+                <div
+                  className={`rounded-lg px-3 py-2 text-sm ${
+                    avisoCorreo.tipo === "error"
+                      ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400"
+                      : "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300"
+                  }`}
+                >
+                  {avisoCorreo.tipo === "error" ? (
+                    <p>{avisoCorreo.texto}</p>
+                  ) : (
+                    <p>
+                      {avisoCorreo.texto} <strong className="break-all">{avisoCorreo.sugerencia}</strong>?
+                    </p>
+                  )}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {avisoCorreo.sugerencia && (
+                      <button
+                        type="button"
+                        onClick={() => usarSugerencia(avisoCorreo.sugerencia!)}
+                        className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-500"
+                      >
+                        {avisoCorreo.tipo === "error" ? `Usar ${avisoCorreo.sugerencia}` : "Sí, corregirlo"}
+                      </button>
+                    )}
+                    {avisoCorreo.tipo === "sugerencia" && (
+                      <button
+                        type="button"
+                        onClick={confirmarCorreo}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        No, mi correo está bien
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
               <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">
                 Número de celular
                 <input
@@ -286,10 +367,11 @@ export default function PqrsRadicarPage() {
 
               <button
                 type="submit"
-                disabled={!nombre.trim() || !email.trim() || !telefono.trim()}
-                className="w-full rounded-lg bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-500 disabled:opacity-60"
+                disabled={revisandoCorreo || !nombre.trim() || !email.trim() || !telefono.trim()}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-500 disabled:opacity-60"
               >
-                Siguiente
+                {revisandoCorreo && <Loader2 className="h-4 w-4 animate-spin" />}
+                {revisandoCorreo ? "Revisando tu correo..." : "Siguiente"}
               </button>
             </form>
           )}

@@ -300,8 +300,8 @@ export default function PqrsPage() {
                     <span className="inline-flex items-center gap-1.5">
                       {p.numeroRadicado ?? `#${p.id}`}
                       {(p._count?.correos ?? 0) > 0 && (
-                        <span title="Hay correos al ciudadano que no han salido: ábrela para ver el detalle o reenviarlos">
-                          <MailWarning className="h-4 w-4 text-amber-500" aria-label="Correo no enviado" />
+                        <span title="Hay correos al ciudadano que no salieron o que no le llegaron: ábrela para ver el detalle o reenviarlos">
+                          <MailWarning className="h-4 w-4 text-amber-500" aria-label="Correo no enviado o no entregado" />
                         </span>
                       )}
                     </span>

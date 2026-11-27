@@ -960,6 +960,12 @@ model Empresa {
   smtpUser          String    @default("")
   smtpPass          String    @default("")
   smtpFrom          String    @default("")
+  // Copia oculta (CCO) de cada correo al ciudadano al buzón del remitente (pqrs@…), para tener
+  // en ese buzón todo lo que se le mandó.
+  copiaCorreosPqrs  Boolean   @default(true)
+  // Clave secreta de la dirección a la que Brevo avisa qué pasó con cada correo (entregado,
+  // rebotado, abierto…). null = seguimiento de entrega sin activar. Ver lib/eventosCorreo.ts.
+  tokenEventosCorreo String?
   configuradoEn     DateTime?
   updatedAt         DateTime  @updatedAt
 }
@@ -1499,7 +1505,40 @@ model CorreoSaliente {
   proximoIntento DateTime  @default(now())
   enviadoEn      DateTime?
   createdAt      DateTime  @default(now())
+  // Buzón interno que recibe copia oculta (CCO) de este correo, si aplica.
+  copiaOculta    String?
+  // Message-ID del último envío: con él se cruzan los avisos de Brevo (lib/eventosCorreo.ts).
+  messageId      String?
+  // Qué pasó DESPUÉS de que el servidor de correo lo aceptó, según los avisos de Brevo:
+  // null (sin noticias) | "aplazado" | "rebote_temporal" | "entregado" | "rebotado" | "invalido" |
+  // "bloqueado" | "error". Solo cuenta lo del destinatario (no lo de la copia oculta).
+  entrega        String?
+  entregaDetalle String?
+  entregaEn      DateTime?
+  // Primera apertura real (no cuenta la apertura automática de Apple Mail).
+  abiertoEn      DateTime?
+  eventos        CorreoEvento[]
 
   @@index([estado, proximoIntento])
   @@index([pqrId])
+  @@index([messageId])
+}
+
+// Cada aviso de Brevo sobre un correo (entregado, rebotó, abierto…): la trazabilidad completa.
+model CorreoEvento {
+  id           Int            @id @default(autoincrement())
+  correoId     Int
+  correo       CorreoSaliente @relation(fields: [correoId], references: [id], onDelete: Cascade)
+  // delivered | hard_bounce | soft_bounce | invalid_email | deferred | blocked | error | opened |
+  // unique_opened | proxy_open | click | spam | request | unsubscribed (nombres de Brevo)
+  evento       String
+  destinatario String
+  fecha        DateTime
+  detalle      String?
+  // Si el aviso es del envío vigente (false = de un envío anterior del mismo correo).
+  vigente      Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+
+  @@unique([correoId, evento, destinatario, fecha])
+  @@index([correoId])
 }

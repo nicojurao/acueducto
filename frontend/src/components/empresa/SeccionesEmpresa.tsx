@@ -6,7 +6,7 @@ import { calcularDvNit } from "../../lib/nitDigitoVerificacion";
 // del panel de administración (ver frontend/src/pages/SetupWizardPage.tsx y
 // frontend/src/pages/AdminPage.tsx) — cada uno es puramente de presentación: recibe el valor
 // actual y avisa el cambio campo por campo, quien lo use decide cuándo y cómo guardar.
-export type FormularioEmpresa = Omit<EmpresaCompleta, "id" | "logoRuta" | "configuradoEn" | "updatedAt">;
+export type FormularioEmpresa = Omit<EmpresaCompleta, "id" | "logoRuta" | "configuradoEn" | "updatedAt" | "tokenEventosCorreo">;
 
 interface Props<K extends keyof FormularioEmpresa> {
   valores: FormularioEmpresa;
@@ -240,6 +240,29 @@ export function SeccionCorreo({ valores, onChange }: Props<keyof FormularioEmpre
           className={inputClass}
         />
       </Campo>
+      <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
+        <input
+          type="checkbox"
+          checked={valores.copiaCorreosPqrs}
+          onChange={(e) => onChange("copiaCorreosPqrs", e.target.checked)}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600"
+        />
+        <span>
+          Enviar copia oculta de cada correo al ciudadano al buzón del remitente
+          {buzonRemitente(valores.smtpFrom) ? ` (${buzonRemitente(valores.smtpFrom)})` : ""}
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            Así ese buzón guarda todo lo que se le mandó a cada ciudadano. El ciudadano no ve la copia.
+          </span>
+        </span>
+      </label>
     </div>
   );
+}
+
+// «PQRS ACBUM <pqrs@acbum.com.co>» → «pqrs@acbum.com.co» (igual que el backend, correoReintentos.ts).
+function buzonRemitente(remitente: string): string | null {
+  const entre = remitente.match(/<\s*([^<>\s]+@[^<>\s]+)\s*>/)?.[1];
+  if (entre) return entre;
+  const solo = remitente.trim();
+  return /^[^\s<>]+@[^\s<>]+$/.test(solo) ? solo : null;
 }

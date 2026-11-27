@@ -3,6 +3,14 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.5.0 — 2026-11-27
+
+- **¿Le llegó el correo al ciudadano?** Con el seguimiento de entrega activado (Administración → Empresa → Seguimiento de entrega de correos), Brevo le avisa a Fluvi qué pasó con cada correo y el detalle de la PQR lo muestra: «Entregado», «Entregado y abierto», «No llegó: la dirección no existe» (con el motivo) o «Entrega aplazada». Botón «Ver seguimiento» con todos los avisos y su hora. «Abierto» es un indicio: Apple Mail abre todo solo (esas aperturas se muestran aparte y no cuentan) y quien bloquea imágenes lo puede leer sin que se registre.
+- **En la lista de PQRS:** el ícono de correo con alerta ahora también marca las PQR cuyo correo rebotó.
+- **Corregir correo o celular** desde el detalle de la PQR (permiso PQRS avanzado). «Reenviar» manda a la dirección corregida, y los avisos de la dirección vieja quedan en el seguimiento como envío anterior. Si la PQR está enlazada a un tercero con el mismo dato equivocado, se corrige también ahí. Queda en el Historial de cambios.
+- **Copia oculta a pqrs@:** cada correo al ciudadano (constancia, mensajes y respuesta final) llega también, oculto, al buzón del remitente. Se puede apagar en Empresa → Correo.
+- **Formulario público:** al pasar al segundo paso se revisa el correo. Si el dominio no existe o no recibe correos, no deja seguir y dice por qué; si parece un error de escritura en un proveedor conocido («gmial.com», «hotmal.com»), sugiere la corrección. El servidor también rechaza al radicar un correo con un dominio inexistente. Sin internet no bloquea nada.
+
 ## 1.4.0 — 2026-11-27
 
 - **Correos que ya no se pierden:** cada correo de PQRS se guarda en una bandeja de salida antes de enviarse. Si falla (servidor de correo caído, internet bloqueado), se reintenta solo durante unas 22 horas (1, 5 y 15 min, 1, 3, 6 y 12 h) antes de quedar «no se pudo enviar».

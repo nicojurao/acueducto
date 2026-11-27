@@ -36,6 +36,7 @@ const VACIO: FormularioEmpresa = {
   smtpUser: "",
   smtpPass: "",
   smtpFrom: "",
+  copiaCorreosPqrs: true,
 };
 
 const TITULOS = ["Datos de la empresa", "Marca", "Información catastral", "Subdominios", "Correo"] as const;

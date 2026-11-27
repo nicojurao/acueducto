@@ -12,6 +12,7 @@ import {
   SeccionSubdominios,
   SeccionCorreo,
 } from "./SeccionesEmpresa";
+import SeguimientoCorreos from "./SeguimientoCorreos";
 
 const VACIO: FormularioEmpresa = {
   nit: "",
@@ -36,6 +37,7 @@ const VACIO: FormularioEmpresa = {
   smtpUser: "",
   smtpPass: "",
   smtpFrom: "",
+  copiaCorreosPqrs: true,
 };
 
 // Mismos 5 grupos de campos que el wizard de primer uso (SeccionesEmpresa.tsx), pero todos en una
@@ -115,6 +117,8 @@ export default function EmpresaTab() {
     { titulo: "Información catastral", contenido: <SeccionCatastral valores={valores} onChange={onChange} /> },
     { titulo: "Subdominios", contenido: <SeccionSubdominios valores={valores} onChange={onChange} /> },
     { titulo: "Correo", contenido: <SeccionCorreo valores={valores} onChange={onChange} /> },
+    // Se guarda solo (botones propios), no con «Guardar cambios».
+    { titulo: "Seguimiento de entrega de correos", contenido: <SeguimientoCorreos /> },
   ];
 
   return (

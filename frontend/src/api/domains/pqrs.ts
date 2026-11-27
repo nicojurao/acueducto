@@ -35,13 +35,24 @@ export interface PqrResumen {
   updatedAt: string;
   tercero: { id: number; tipoDocumento: string; numeroDocumento: string | null; nombre: string; email: string | null; telefono: string | null } | null;
   suscriptor: { id: number; codigo: string; nombre: string; direccion: string | null; barrioCat: { nombre: string } | null } | null;
-  // correos que ya se intentaron y no han salido (pendientes de reintento o fallidos)
+  // correos al ciudadano con problemas: no han salido (pendientes de reintento o fallidos) o salieron
+  // pero Brevo avisó que no llegaron (rebote)
   _count?: { correos: number };
 }
 
 // Bandeja de salida de correos de una PQR (backend lib/colaCorreos.ts).
 export type EstadoCorreo = "pendiente" | "enviado" | "fallido";
 export type TipoCorreoPqr = "pqr_radicada" | "pqr_respondida" | "pqr_mensaje" | "pqr_mensaje_ciudadano";
+// Qué pasó después de que el servidor de correo lo aceptó, según los avisos de Brevo (backend
+// lib/eventosCorreo.ts). null = sin noticias (o el seguimiento no está activado).
+export type EntregaCorreo = "aplazado" | "rebote_temporal" | "entregado" | "rebotado" | "invalido" | "bloqueado" | "error";
+export interface EventoCorreoPqr {
+  evento: string;
+  destinatario: string;
+  fecha: string;
+  detalle: string | null;
+  vigente: boolean;
+}
 export interface CorreoPqr {
   id: number;
   tipo: TipoCorreoPqr;
@@ -53,6 +64,12 @@ export interface CorreoPqr {
   proximoIntento: string;
   enviadoEn: string | null;
   createdAt: string;
+  copiaOculta: string | null;
+  entrega: EntregaCorreo | null;
+  entregaDetalle: string | null;
+  entregaEn: string | null;
+  abiertoEn: string | null;
+  eventos: EventoCorreoPqr[];
 }
 
 export interface DetalleCausalSui {
@@ -116,6 +133,9 @@ export const pqrsApi = {
   reenviarCorreo: (id: number, correoId: number) =>
     request<{ resultado: string; correo: CorreoPqr | null }>(`/api/pqrs/${id}/correos/${correoId}/reenviar`, { method: "POST" }),
   reenviarConstancia: (id: number) => request<{ ok: boolean }>(`/api/pqrs/${id}/correos/radicacion`, { method: "POST" }),
+  // Corregir correo/celular del ciudadano (p. ej. tras un rebote). El backend revisa que el dominio exista.
+  corregirContacto: (id: number, data: { email: string; telefono: string }) =>
+    request<PqrResumen>(`/api/pqrs/${id}/contacto`, { method: "PUT", body: JSON.stringify(data) }),
   // Eliminación permanente (permiso pqrs_eliminar). «confirmacion» debe ser el radicado (o «#<id>»): el
   // backend lo vuelve a comprobar.
   eliminar: (id: number, confirmacion: string) =>

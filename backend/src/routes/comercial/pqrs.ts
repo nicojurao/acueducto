@@ -3,6 +3,8 @@ import multer from "multer";
 import { prisma } from "../../lib/prisma.js";
 import { enviarCorreoPqrRespondida, enviarCorreoPqrMensaje, enviarCorreoPqrCreada } from "../../lib/correo.js";
 import { reenviarCorreo, SELECCION_CORREO } from "../../lib/colaCorreos.js";
+import { revisarCorreo } from "../../lib/verificarCorreo.js";
+import { ENTREGAS_FALLIDAS } from "../../lib/eventosCorreo.js";
 import { generarConstanciaPqrPdf, generarConstanciaPqrBuffer } from "../../lib/pqrConstancia.js";
 import { guardarArchivo, borrarArchivos } from "../../lib/storage.js";
 import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
@@ -19,8 +21,15 @@ const ESTADOS = ["radicada", "en_proceso", "resuelta", "cerrada"] as const;
 const includeDetalle = {
   tercero: { select: { id: true, tipoDocumento: true, numeroDocumento: true, nombre: true, email: true, telefono: true } },
   suscriptor: { select: { id: true, codigo: true, nombre: true, direccion: true, barrioCat: { select: { nombre: true } } } },
-  // Correos que no han salido (ya se intentaron y siguen pendientes, o fallaron): aviso en la lista.
-  _count: { select: { correos: { where: { estado: { not: "enviado" }, intentos: { gt: 0 } } } } },
+  // Correos al ciudadano con problemas, para el aviso en la lista: los que no han salido (ya se
+  // intentaron y siguen pendientes, o fallaron) y los que salieron pero Brevo avisó que no llegaron.
+  _count: {
+    select: {
+      correos: {
+        where: { OR: [{ estado: { not: "enviado" }, intentos: { gt: 0 } }, { estado: "enviado", entrega: { in: ENTREGAS_FALLIDAS } }] },
+      },
+    },
+  },
 };
 
 // Para el detalle de una sola PQR (no el listado): además de tercero/suscriptor, el hilo completo
@@ -464,27 +473,76 @@ pqrsRouter.delete("/:id", requirePermiso("pqrs_eliminar"), async (req, res) => {
   res.json({ ok: true, radicado: esperado, archivosBorrados: archivos.length });
 });
 
-// Correos al ciudadano de esta PQR (bandeja de salida, lib/colaCorreos.ts): estado de cada uno, sin el
-// contenido. Lo ve cualquiera con pqrs_ver; reenviar pide pqrs_avanzado (lo exige el montaje en index.ts
+// Correos al ciudadano de esta PQR (bandeja de salida, lib/colaCorreos.ts): estado de cada uno y el
+// historial de avisos de entrega de Brevo (lib/eventosCorreo.ts), sin el contenido. Lo ve cualquiera con pqrs_ver; reenviar pide pqrs_avanzado (lo exige el montaje en index.ts
 // para todo lo que no es GET).
 pqrsRouter.get("/:id/correos", async (req, res) => {
   const correos = await prisma.correoSaliente.findMany({
     where: { pqrId: Number(req.params.id) },
     orderBy: { createdAt: "desc" },
-    select: SELECCION_CORREO,
+    select: {
+      ...SELECCION_CORREO,
+      eventos: { orderBy: [{ fecha: "asc" }, { id: "asc" }], select: { evento: true, destinatario: true, fecha: true, detalle: true, vigente: true } },
+    },
   });
   res.json(correos);
 });
 
 // Reenvía un correo de la bandeja (fallido, pendiente o incluso ya enviado si el ciudadano dice que no
-// le llegó): vuelve a pendiente, con los intentos en cero, y lo intenta de inmediato.
+// le llegó): vuelve a pendiente, con los intentos en cero, y lo intenta de inmediato. Los correos al
+// ciudadano van al correo ACTUAL de la PQR: si rebotó y se corrigió con PUT /:id/contacto, el reenvío
+// sale a la dirección nueva (lo que pasó con la vieja queda en el seguimiento como envío anterior).
 pqrsRouter.post("/:id/correos/:correoId/reenviar", async (req, res) => {
   const correo = await prisma.correoSaliente.findFirst({
     where: { id: Number(req.params.correoId), pqrId: Number(req.params.id) },
-    select: { id: true },
+    select: { id: true, tipo: true, destinatario: true, pqr: { select: { email: true } } },
   });
   if (!correo) return res.status(404).json({ error: "Correo no encontrado" });
+  const actual = correo.pqr?.email?.trim();
+  if (correo.tipo !== "pqr_mensaje_ciudadano" && actual && actual.toLowerCase() !== correo.destinatario.trim().toLowerCase()) {
+    await prisma.correoSaliente.update({ where: { id: correo.id }, data: { destinatario: actual } });
+  }
   res.json(await reenviarCorreo(correo.id));
+});
+
+// Corregir el correo o el celular del ciudadano (p. ej. el correo rebotó y se le llamó para confirmarlo).
+// Se revisa que el dominio del correo exista; queda en el historial de cambios quién lo corrigió. Si la
+// PQR está enlazada a un Tercero que tenía el mismo dato equivocado, se corrige también ahí.
+pqrsRouter.put("/:id/contacto", async (req, res) => {
+  const id = Number(req.params.id);
+  const pqr = await prisma.pqr.findUnique({ where: { id }, select: { id: true, email: true, telefono: true, terceroId: true } });
+  if (!pqr) return res.status(404).json({ error: "No encontrada" });
+  const email = typeof req.body.email === "string" ? req.body.email.trim() : pqr.email;
+  const telefono = typeof req.body.telefono === "string" ? req.body.telefono.trim() : pqr.telefono;
+  if (!email || !telefono) return res.status(400).json({ error: "El correo y el celular no pueden quedar vacíos" });
+  if (email.toLowerCase() !== pqr.email.trim().toLowerCase()) {
+    const revision = await revisarCorreo(email);
+    if (!revision.valido) return res.status(400).json({ error: revision.motivo ?? "El correo no es válido", sugerencia: revision.sugerencia });
+  }
+  const cambios: { campo: string; antes: string; despues: string }[] = [];
+  if (email !== pqr.email) cambios.push({ campo: "Correo", antes: pqr.email, despues: email });
+  if (telefono !== pqr.telefono) cambios.push({ campo: "Celular", antes: pqr.telefono, despues: telefono });
+  if (cambios.length === 0) return res.json(await prisma.pqr.findUnique({ where: { id }, include: includeCompleto }));
+
+  const tercero = pqr.terceroId ? await prisma.tercero.findUnique({ where: { id: pqr.terceroId }, select: { email: true, telefono: true } }) : null;
+  await prisma.$transaction([
+    prisma.pqr.update({ where: { id }, data: { email, telefono } }),
+    ...(tercero && pqr.terceroId
+      ? [
+          prisma.tercero.update({
+            where: { id: pqr.terceroId },
+            data: {
+              ...(tercero.email === pqr.email ? { email } : {}),
+              ...(tercero.telefono === pqr.telefono ? { telefono } : {}),
+            },
+          }),
+        ]
+      : []),
+    prisma.historialCambio.createMany({
+      data: cambios.map((c) => ({ entidad: "pqr", entidadId: id, campo: c.campo, valorAnterior: c.antes, valorNuevo: c.despues, usuarioId: req.usuario!.id })),
+    }),
+  ]);
+  res.json(await prisma.pqr.findUnique({ where: { id }, include: includeCompleto }));
 });
 
 // Vuelve a mandar al ciudadano la constancia de radicación (con el PDF). Sirve para cualquier PQR,

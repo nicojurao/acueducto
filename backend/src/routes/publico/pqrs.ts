@@ -8,6 +8,7 @@ import { generarConstanciaPqrPdf, generarConstanciaPqrBuffer } from "../../lib/p
 import { logger } from "../../lib/logger.js";
 import { fechaArchivoColombia } from "../../lib/fechaColombia.js";
 import { GRUPOS_CAUSAL_CIUDADANO } from "../../lib/suiCausales.js";
+import { revisarCorreo } from "../../lib/verificarCorreo.js";
 
 // PQRS pública: a diferencia de TODO lo demás en el backend, esto NO pasa por requireAuth — lo
 // monta index.ts antes de esa línea a propósito, para que cualquiera desde pqrs.acbum.com.co
@@ -63,6 +64,21 @@ const limiteResponderMensaje = rateLimit({
   message: { error: "Demasiados mensajes desde este dispositivo. Espera un momento e intenta de nuevo." },
 });
 
+// Revisión del correo antes de radicar (ver lib/verificarCorreo.ts): el formulario la llama al pasar
+// del paso 1 al 2. 30 cada 15 min por IP: alguien corrigiendo su correo varias veces no llega ni cerca.
+const limiteVerificarCorreo = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Demasiadas consultas. Espera unos minutos e intenta de nuevo." },
+});
+
+pqrsPublicoRouter.get("/verificar-correo", limiteVerificarCorreo, async (req, res) => {
+  const email = String(req.query.email ?? "").slice(0, 254);
+  res.json(await revisarCorreo(email));
+});
+
 // Trae el Tercero (si existe) con TODO lo que se le pueda mostrar a quien radica, más sus
 // suscriptores (para elegir a cuál NUID aplica la PQR, si aplica a alguno en particular).
 pqrsPublicoRouter.get("/buscar-tercero", limiteBusqueda, async (req, res) => {
@@ -107,6 +123,12 @@ pqrsPublicoRouter.post("/", limiteRadicar, uploadFotos.array("fotos", 5), async 
   const { nombre, documento, email, telefono, descripcion, suscriptorId, causal, detalleCausal } = req.body;
   if (!nombre?.trim() || !email?.trim() || !telefono?.trim() || !descripcion?.trim()) {
     return res.status(400).json({ error: "Nombre, correo, celular y descripción son requeridos" });
+  }
+  // Un correo cuyo dominio no existe nunca va a recibir la constancia ni la respuesta. Si el DNS no
+  // responde (sin internet), se radica igual: la revisión solo frena lo que es seguro que está mal.
+  const revision = await revisarCorreo(String(email));
+  if (!revision.valido) {
+    return res.status(400).json({ error: revision.motivo ?? "El correo no es válido", sugerencia: revision.sugerencia });
   }
 
   // El ciudadano puede sugerir de una vez la clasificación (opcional, ver /causales) — se guarda

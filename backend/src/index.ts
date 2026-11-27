@@ -38,6 +38,7 @@ import { documentosSgcRouter } from "./routes/calidad/documentosSgc.js";
 import { calidadAguaRouter } from "./routes/calidad/calidadAgua.js";
 import { calidadAguaCargasRouter } from "./routes/calidad/calidadAguaCargas.js";
 import { empresaPublicoRouter } from "./routes/publico/empresa.js";
+import { correoEventosPublicoRouter } from "./routes/publico/correoEventos.js";
 import { empresaRouter } from "./routes/administracion/empresa.js";
 import { usuariosRouter } from "./routes/administracion/usuarios.js";
 import { rolesRouter } from "./routes/administracion/roles.js";
@@ -110,6 +111,9 @@ app.use(
   })
 );
 app.use(express.json());
+// Avisos de entrega de Brevo (sin sesión, protegidos por una clave en la URL): van ANTES del registro de
+// peticiones para que esa clave no quede en los logs. Ver routes/publico/correoEventos.ts.
+app.use("/api/publico/correo-eventos", correoEventosPublicoRouter);
 app.use(
   pinoHttp({
     logger,

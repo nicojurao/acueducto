@@ -83,6 +83,11 @@ export const pqrsPublicoApi = {
     request<PqrsTercero>(`/api/publico/pqrs/buscar-tercero?documento=${encodeURIComponent(documento)}`),
   consultar: (q: string) => request<PqrConsulta[]>(`/api/publico/pqrs/consultar?q=${encodeURIComponent(q)}`),
   causales: () => request<CatalogoCausales>("/api/publico/pqrs/causales"),
+  // Revisa que el dominio del correo exista y sugiere correcciones de escritura (backend lib/verificarCorreo.ts).
+  verificarCorreo: (email: string) =>
+    request<{ valido: boolean; motivo: string | null; sugerencia: string | null }>(
+      `/api/publico/pqrs/verificar-correo?email=${encodeURIComponent(email)}`
+    ),
   responderMensaje: (radicado: string, data: { documento: string; texto: string; archivos: File[] }) => {
     const fd = new FormData();
     fd.append("documento", data.documento);

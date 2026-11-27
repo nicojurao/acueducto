@@ -51,7 +51,8 @@ async function resolverNombresEntidad<T extends { entidad: string; entidadId: nu
   const idsUsuario = [...new Set(items.filter((i) => i.entidad === "usuario").map((i) => i.entidadId))];
   const idsItemInventario = [...new Set(items.filter((i) => i.entidad === "item_inventario").map((i) => i.entidadId))];
   const idsMuestraAgua = [...new Set(items.filter((i) => i.entidad === "muestra_agua").map((i) => i.entidadId))];
-  const [medidores, suscriptores, usuariosEntidad, itemsInventario, muestrasAgua] = await Promise.all([
+  const idsPqr = [...new Set(items.filter((i) => i.entidad === "pqr").map((i) => i.entidadId))];
+  const [medidores, suscriptores, usuariosEntidad, itemsInventario, muestrasAgua, pqrs] = await Promise.all([
     idsMedidor.length
       ? prisma.medidor.findMany({ where: { id: { in: idsMedidor } }, select: { id: true, serial: true } })
       : [],
@@ -67,12 +68,14 @@ async function resolverNombresEntidad<T extends { entidad: string; entidadId: nu
     idsMuestraAgua.length
       ? prisma.muestraAgua.findMany({ where: { id: { in: idsMuestraAgua } }, select: { id: true, codigoMuestra: true } })
       : [],
+    idsPqr.length ? prisma.pqr.findMany({ where: { id: { in: idsPqr } }, select: { id: true, numeroRadicado: true } }) : [],
   ]);
   const nombreMedidor = new Map(medidores.map((m) => [m.id, m.serial ?? `#${m.id}`]));
   const nombreSuscriptor = new Map(suscriptores.map((s) => [s.id, `${s.nombre} (${s.codigo})`]));
   const nombreUsuarioEntidad = new Map(usuariosEntidad.map((u) => [u.id, u.nombre]));
   const nombreItemInventario = new Map(itemsInventario.map((i) => [i.id, i.nombre]));
   const nombreMuestraAgua = new Map(muestrasAgua.map((m) => [m.id, `Muestra ${m.codigoMuestra}`]));
+  const nombrePqr = new Map(pqrs.map((p) => [p.id, p.numeroRadicado ?? `#${p.id}`]));
 
   return items.map((i) => ({
     ...i,
@@ -86,8 +89,9 @@ async function resolverNombresEntidad<T extends { entidad: string; entidadId: nu
         : i.entidad === "muestra_agua"
         ? nombreMuestraAgua.get(i.entidadId) ?? `#${i.entidadId}`
         : i.entidad === "pqr"
-        ? // La PQR ya no existe (el único renglón de PQR es su eliminación): el radicado va al inicio del valor anterior.
-          (i.valorAnterior ?? "").split(" — ")[0] || `#${i.entidadId}`
+        ? // Corrección de contacto: la PQR existe y se busca su radicado. Eliminación: la PQR ya no existe y el
+          // radicado va al inicio del valor anterior.
+          nombrePqr.get(i.entidadId) ?? ((i.valorAnterior ?? "").split(" — ")[0] || `#${i.entidadId}`)
         : nombreSuscriptor.get(i.entidadId) ?? `#${i.entidadId}`,
   }));
 }

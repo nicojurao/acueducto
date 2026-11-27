@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, Send, Loader2, Tag, Paperclip, CheckCircle2, FileDown, Trash2 } from "lucide-react";
+import { X, Send, Loader2, Tag, Paperclip, CheckCircle2, FileDown, Trash2, Pencil } from "lucide-react";
 import { api, urlFoto, PqrResumen, EstadoPqr, GrupoCausal, CatalogoSui } from "../api/client";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
@@ -53,6 +53,11 @@ export default function PqrDetalleModal({
   const { saliendo, cerrar } = useCierreAnimado(onClose);
   const [pqr, setPqr] = useState(pqrInicial);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
+  // Corregir correo/celular (p. ej. el correo rebotó y se le llamó al ciudadano).
+  const [editandoContacto, setEditandoContacto] = useState(false);
+  const [emailEdit, setEmailEdit] = useState("");
+  const [telefonoEdit, setTelefonoEdit] = useState("");
+  const [guardandoContacto, setGuardandoContacto] = useState(false);
 
   // Hilo de conversación: cada mensaje del funcionario puede ser solo una aclaración, o marcarse
   // como la respuesta final (ahí sí pide tipo de respuesta/notificación para el reporte SUI).
@@ -113,6 +118,32 @@ export default function PqrDetalleModal({
     } catch (err) {
       mostrarError(err, "no se pudo eliminar la PQR");
       setEliminando(false);
+    }
+  }
+
+  function empezarCorreccionContacto() {
+    setEmailEdit(pqr.email);
+    setTelefonoEdit(pqr.telefono);
+    setEditandoContacto(true);
+  }
+
+  async function guardarContacto(e: React.FormEvent) {
+    e.preventDefault();
+    setGuardandoContacto(true);
+    try {
+      const cambioCorreo = emailEdit.trim().toLowerCase() !== pqr.email.trim().toLowerCase();
+      const actualizada = await api.pqrs.corregirContacto(pqr.id, { email: emailEdit.trim(), telefono: telefonoEdit.trim() });
+      setPqr(actualizada);
+      setEditandoContacto(false);
+      mostrar(
+        cambioCorreo ? "Correo corregido. Usa «Reenviar» en los correos que no le llegaron para mandarlos a la dirección nueva." : "Datos de contacto guardados.",
+        "exito"
+      );
+      onCambio();
+    } catch (err) {
+      mostrarError(err, "no se pudieron guardar los datos de contacto");
+    } finally {
+      setGuardandoContacto(false);
     }
   }
 
@@ -275,7 +306,47 @@ export default function PqrDetalleModal({
           </div>
 
           <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-            <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Datos de contacto</h3>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Datos de contacto</h3>
+              {puedeAvanzado && !editandoContacto && (
+                <button
+                  type="button"
+                  onClick={empezarCorreccionContacto}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-900/30"
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Corregir correo o celular
+                </button>
+              )}
+            </div>
+            {editandoContacto && (
+              <form onSubmit={guardarContacto} className="mb-3 grid gap-2 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+                <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+                  Correo
+                  <input type="email" required value={emailEdit} onChange={(e) => setEmailEdit(e.target.value)} className={inputClass} />
+                </label>
+                <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+                  Celular
+                  <input type="tel" required value={telefonoEdit} onChange={(e) => setTelefonoEdit(e.target.value)} className={inputClass} />
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={guardandoContacto || !emailEdit.trim() || !telefonoEdit.trim()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-500 disabled:opacity-60"
+                  >
+                    {guardandoContacto && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Guardar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditandoContacto(false)}
+                    className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
             <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-700 dark:text-slate-300">
               <span>
                 <strong className="font-semibold">Nombre:</strong> {pqr.nombre}
@@ -285,7 +356,7 @@ export default function PqrDetalleModal({
                   <strong className="font-semibold">Documento:</strong> {pqr.documento}
                 </span>
               )}
-              <span>
+              <span className="min-w-0 break-all">
                 <strong className="font-semibold">Correo:</strong> {pqr.email}
               </span>
               <span>
@@ -306,7 +377,7 @@ export default function PqrDetalleModal({
             )}
           </div>
 
-          <CorreosPqr pqrId={pqr.id} puedeAvanzado={puedeAvanzado} version={versionCorreos} onCambio={onCambio} />
+          <CorreosPqr pqrId={pqr.id} correoActual={pqr.email} puedeAvanzado={puedeAvanzado} version={versionCorreos} onCambio={onCambio} />
 
           <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
             <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Descripción</h3>

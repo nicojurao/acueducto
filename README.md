@@ -16,6 +16,7 @@ Aplicación web interna para la gestión operativa y ambiental de un acueducto c
 - [Despliegue a producción](#despliegue-a-producción)
 - [Versiones y actualizaciones de la app](#versiones-y-actualizaciones-de-la-app)
 - [Integración con Integrasoft (ControlBlue)](#integración-con-integrasoft-controlblue)
+- [Correos de PQRS](#correos-de-pqrs)
 - [Migraciones de Prisma](#migraciones-de-prisma)
 - [Almacenamiento de archivos (MinIO)](#almacenamiento-de-archivos-minio)
 - [Copias de seguridad](#copias-de-seguridad)
@@ -220,6 +221,17 @@ GRANT SELECT ON dbo.T_ASENTAMIENTOS TO fluvi_lectura;
 ```
 
 La base de ControlBlue está en nivel de compatibilidad 100 (SQL Server 2008): no admite `STRING_AGG` y similares; para explorarla con `sqlcmd` conviene consultar desde `master` con nombres de tres partes. Tras cambiar el `.env`, `docker compose -f docker-compose.prod.yml up -d backend` aplica las variables (y las migraciones pendientes).
+
+---
+
+## Correos de PQRS
+
+Fluvi le escribe al ciudadano al radicar (con la constancia en PDF), con cada mensaje del funcionario y con la respuesta final; y al buzón de PQRS cuando el ciudadano responde. La cuenta de envío se configura en *Administración → Empresa → Correo*. Hoy sale por **Brevo** (`smtp-relay.brevo.com`, puerto 2525) porque el proveedor de internet bloquea los puertos 465 y 587.
+
+- **Bandeja de salida** (`lib/colaCorreos.ts`, tabla `CorreoSaliente`): cada correo se guarda antes de enviarse. Si falla, se reintenta solo durante unas 22 horas (`lib/correoReintentos.ts`) y luego queda «no se pudo enviar». El detalle de la PQR muestra cada correo con su estado y un botón **Reenviar**.
+- **Copia oculta**: los correos al ciudadano van con copia oculta al buzón del remitente (`Empresa.copiaCorreosPqrs`, activado por defecto).
+- **Seguimiento de entrega** (`lib/eventosCorreo.ts`, `lib/seguimientoCorreos.ts`, tabla `CorreoEvento`): «enviado» solo significa que Brevo aceptó el correo. Brevo avisa después si llegó, rebotó o lo abrieron, por un webhook a `POST /api/publico/correo-eventos/<clave>` (`routes/publico/correoEventos.ts`, sin sesión). La clave se genera en *Empresa → Seguimiento de entrega de correos*, que además muestra la dirección completa para pegar en Brevo. Cada envío lleva su Message-ID `<fluvi.<id>.<envío>@dominio>` y la cabecera `X-Mailin-custom: fluvi:<id>:<envío>`, con las que se reconoce cada aviso. Solo cambian el estado los avisos del destinatario en el envío vigente: los de la copia oculta y los de envíos anteriores quedan en el historial.
+- **Revisión del correo al radicar** (`lib/verificarCorreo.ts`): `GET /api/publico/pqrs/verificar-correo` comprueba por DNS (MX, o A/AAAA) que el dominio reciba correo y sugiere correcciones para proveedores conocidos. Solo rechaza cuando el DNS lo confirma; si no responde, deja pasar.
 
 ---
 

@@ -33,6 +33,8 @@ const DEFAULTS: Omit<Empresa, "id" | "updatedAt"> = {
   smtpUser: "",
   smtpPass: "",
   smtpFrom: "",
+  copiaCorreosPqrs: true,
+  tokenEventosCorreo: null,
   configuradoEn: null,
 };
 

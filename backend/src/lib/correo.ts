@@ -9,6 +9,8 @@ function escaparHtml(texto: string): string {
 
 // Todos los correos pasan por la bandeja de salida (lib/colaCorreos.ts): se guardan, se intentan
 // enviar de inmediato y, si fallan, se reintentan solos; el detalle de la PQR muestra su estado.
+// Los que van al ciudadano llevan copia oculta al buzón de PQRS (el del remitente) si está activado en
+// Empresa → Correo; el aviso interno no, porque ya va a ese buzón.
 async function enviar(
   tipo: TipoCorreo,
   pqrId: number | null,
@@ -18,7 +20,9 @@ async function enviar(
   html: string,
   adjuntos?: { filename: string; content: Buffer }[]
 ) {
-  await encolarCorreo({ tipo, pqrId, destinatario, asunto, texto: textoPlano, html, adjuntos });
+  const empresa = await obtenerEmpresa();
+  const copiaOculta = tipo !== "pqr_mensaje_ciudadano" && empresa.copiaCorreosPqrs ? correoParaAvisosInternos(empresa) : null;
+  await encolarCorreo({ tipo, pqrId, destinatario, asunto, texto: textoPlano, html, adjuntos, copiaOculta });
 }
 
 // Encabezados editables (panel de Parametrización, ver comercial/pqrs.ts), uno por cada momento

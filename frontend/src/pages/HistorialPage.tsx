@@ -92,7 +92,7 @@ export default function HistorialPage() {
           <option value="usuario">Usuarios</option>
           <option value="item_inventario">Inventario</option>
           <option value="muestra_agua">Calidad de agua</option>
-          <option value="pqr">PQR eliminadas</option>
+          <option value="pqr">PQR (eliminadas y correcciones de contacto)</option>
         </select>
         <select value={usuarioFiltro} onChange={(e) => setUsuarioFiltro(e.target.value)} className={inputClass}>
           <option value="">Todos los usuarios</option>
