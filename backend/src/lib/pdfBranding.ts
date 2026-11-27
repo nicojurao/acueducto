@@ -117,7 +117,14 @@ export function tablaPdf(doc: PDFKit.PDFDocument, columnas: ColumnaPdf[], filas:
 
 // Banda de encabezado con el logo de la empresa, usada por todos los reportes en PDF (actas,
 // aforos). Centralizado acá para que un cambio de logo/color no haya que repetirlo por reporte.
-export function encabezadoPdf(doc: PDFKit.PDFDocument, titulo: string, subtitulo: string) {
+// `derecha` (opcional): un dato destacado al lado derecho de la franja, p. ej. el número de radicado
+// de la constancia de PQR. Sin él, la franja queda como siempre.
+export function encabezadoPdf(
+  doc: PDFKit.PDFDocument,
+  titulo: string,
+  subtitulo: string,
+  derecha?: { etiqueta: string; valor: string }
+) {
   const anchoPagina = doc.page.width;
   const alto = 70;
   doc.rect(0, 0, anchoPagina, alto).fill(COLOR_MARCA);
@@ -126,8 +133,42 @@ export function encabezadoPdf(doc: PDFKit.PDFDocument, titulo: string, subtitulo
     doc.image(LOGO_PATH, 40, 11, { fit: [48, 48] });
   }
 
-  doc.fillColor("#fff").font("Helvetica-Bold").fontSize(15).text(titulo, 100, 18, { width: anchoPagina - 140 });
-  doc.font("Helvetica").fontSize(8).fillColor("#dbeafe").text(subtitulo, 100, 38, { width: anchoPagina - 140 });
+  let anchoTitulo = anchoPagina - 140;
+  if (derecha) {
+    const anchoDerecha = 200;
+    const xDerecha = anchoPagina - 40 - anchoDerecha;
+    doc
+      .fillColor("#dbeafe")
+      .font("Helvetica")
+      .fontSize(7.5)
+      .text(derecha.etiqueta.toUpperCase(), xDerecha, 17, { width: anchoDerecha, align: "right", characterSpacing: 0.5, lineBreak: false });
+    doc.fillColor("#fff").font("Helvetica-Bold").fontSize(19).text(derecha.valor, xDerecha, 28, { width: anchoDerecha, align: "right", lineBreak: false });
+    anchoTitulo = xDerecha - 100 - 12;
+  }
+
+  doc.fillColor("#fff").font("Helvetica-Bold").fontSize(15).text(titulo, 100, 18, { width: anchoTitulo });
+  doc.font("Helvetica").fontSize(8).fillColor("#dbeafe").text(subtitulo, 100, 38, { width: anchoTitulo });
   doc.fillColor("#0f172a").font("Helvetica");
   doc.y = alto + 20;
+}
+
+// Caracteres que las fuentes estándar del PDF (Helvetica, codificación WinAnsi) sí tienen, además
+// de Latin-1. Todo lo demás (emojis, otros alfabetos, símbolos) PDFKit lo dibuja como letras raras.
+const WIN_ANSI_EXTRA = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
+
+// Deja un texto escrito por una persona listo para PDFKit con fuentes estándar:
+// - Saltos de línea de Windows («\r\n», p. ej. los de un formulario enviado con FormData) a «\n».
+//   PDFKit escribe cada carácter de control como un solo dígito hexadecimal y descuadra el texto:
+//   así aparecía una «Ð» en cada salto de línea de las constancias de PQR.
+// - Tabs y otros caracteres de control a espacio.
+// - Lo que la fuente no tiene se quita (un emoji no se puede dibujar).
+export function textoParaPdf(texto: string): string {
+  let limpio = "";
+  for (const ch of texto.replace(/\r\n?/g, "\n")) {
+    const c = ch.codePointAt(0)!;
+    if (ch === "\n") limpio += ch;
+    else if (c < 0x20 || (c >= 0x7f && c < 0xa0)) limpio += " ";
+    else if (c <= 0xff || WIN_ANSI_EXTRA.has(ch)) limpio += ch;
+  }
+  return limpio;
 }
