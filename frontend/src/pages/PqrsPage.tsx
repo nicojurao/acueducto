@@ -12,8 +12,19 @@ import PqrDetalleModal from "../components/PqrDetalleModal";
 import ReporteSuiPanel from "../components/ReporteSuiPanel";
 import TrazabilidadPqrPanel from "../components/TrazabilidadPqrPanel";
 import ParametrizacionPqrPanel from "../components/ParametrizacionPqrPanel";
+import ThOrdenable, { Orden, alternarOrden } from "../components/ThOrdenable";
 
 const TAMANOS_PAGINA = [5, 10, 25, 50, 100];
+
+// Por estado (radicadas, en proceso, resueltas, cerradas; la más reciente primero en cada uno).
+const ORDEN_INICIAL: Orden = { campo: "estado", dir: "asc" };
+
+// Igual que alternarOrden, pero la fecha arranca en descendente: al ordenar por fecha lo que se
+// busca casi siempre es lo último que llegó.
+function siguienteOrden(actual: Orden, campo: string): Orden {
+  if (actual.campo !== campo && campo === "fecha") return { campo, dir: "desc" };
+  return alternarOrden(actual, campo);
+}
 
 const ESTADO_LABELS: Record<EstadoPqr, string> = {
   radicada: "Radicada",
@@ -104,6 +115,7 @@ export default function PqrsPage() {
   const [debounced, setDebounced] = useState("");
   const [fechaDesde, setFechaDesde] = useState("");
   const [fechaHasta, setFechaHasta] = useState("");
+  const [orden, setOrden] = useState<Orden>(ORDEN_INICIAL);
   const [seleccionada, setSeleccionada] = useState<PqrResumen | null>(null);
 
   useEffect(() => {
@@ -128,7 +140,7 @@ export default function PqrsPage() {
         q: debounced || undefined,
         fechaDesde: fechaDesde || undefined,
         fechaHasta: fechaHasta || undefined,
-      })
+      }, orden)
       .then((r) => {
         if (idPeticion !== peticionIdRef.current) return;
         setPqrs(r.data);
@@ -138,8 +150,11 @@ export default function PqrsPage() {
         if (idPeticion === peticionIdRef.current) setCargando(false);
       });
   }
-  useEffect(cargar, [pagina, porPagina, estadoFiltro, debounced, fechaDesde, fechaHasta]);
-  useEffect(() => setPagina(1), [estadoFiltro, debounced, fechaDesde, fechaHasta]);
+  useEffect(cargar, [pagina, porPagina, estadoFiltro, debounced, fechaDesde, fechaHasta, orden]);
+  useEffect(() => setPagina(1), [estadoFiltro, debounced, fechaDesde, fechaHasta, orden]);
+
+  const ordenar = (campo: string) => setOrden((actual) => siguienteOrden(actual, campo));
+  const ordenCambiado = orden.campo !== ORDEN_INICIAL.campo || orden.dir !== ORDEN_INICIAL.dir;
 
   function abrirDetalle(p: PqrResumen) {
     api.pqrs.get(p.id).then(setSeleccionada);
@@ -193,9 +208,10 @@ export default function PqrsPage() {
         )}
       </div>
       <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
-        Peticiones, quejas, reclamos y sugerencias radicadas por el público en pqrs.acbum.com.co. Primero las que
-        faltan por responder (la más antigua arriba), luego las resueltas más recientes. Haz clic en una fila para
-        ver el detalle, cambiar el estado y registrar una respuesta.
+        Peticiones, quejas, reclamos y sugerencias radicadas por el público en pqrs.acbum.com.co. Primero las
+        radicadas, luego las en proceso, las resueltas y las cerradas, con la más reciente arriba en cada grupo. Haz
+        clic en el título de una columna para ordenar por ella (Fecha empieza por las más recientes), y en una fila
+        para ver el detalle, cambiar el estado y registrar una respuesta.
       </p>
 
       {reporteSuiAbierto && <ReporteSuiPanel key={reporteSuiKey} onVerPqr={verPqrPorId} />}
@@ -254,6 +270,14 @@ export default function PqrsPage() {
             Limpiar fechas
           </button>
         )}
+        {ordenCambiado && (
+          <button
+            onClick={() => setOrden(ORDEN_INICIAL)}
+            className="text-xs font-medium text-slate-500 hover:underline dark:text-slate-400"
+          >
+            Volver al orden por estado
+          </button>
+        )}
         <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
           Mostrar
           <select
@@ -282,11 +306,21 @@ export default function PqrsPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-brand-100 bg-brand-50 text-xs uppercase text-brand-800 dark:border-slate-800 dark:bg-transparent dark:text-slate-400">
               <tr>
-                <th className="px-4 py-2.5">Radicado</th>
-                <th className="px-4 py-2.5">Nombre</th>
-                <th className="hidden px-4 py-2.5 md:table-cell">Documento</th>
-                <th className="px-4 py-2.5">Estado</th>
-                <th className="hidden px-4 py-2.5 sm:table-cell">Fecha</th>
+                <ThOrdenable campo="radicado" orden={orden} onOrdenar={ordenar} className="px-4 py-2.5">
+                  Radicado
+                </ThOrdenable>
+                <ThOrdenable campo="nombre" orden={orden} onOrdenar={ordenar} className="px-4 py-2.5">
+                  Nombre
+                </ThOrdenable>
+                <ThOrdenable campo="documento" orden={orden} onOrdenar={ordenar} className="hidden px-4 py-2.5 md:table-cell">
+                  Documento
+                </ThOrdenable>
+                <ThOrdenable campo="estado" orden={orden} onOrdenar={ordenar} className="px-4 py-2.5">
+                  Estado
+                </ThOrdenable>
+                <ThOrdenable campo="fecha" orden={orden} onOrdenar={ordenar} className="hidden px-4 py-2.5 sm:table-cell">
+                  Fecha
+                </ThOrdenable>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

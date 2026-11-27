@@ -7,6 +7,7 @@ Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la a
 
 - **Constancia de radicación (PDF):** el QR de seguimiento va ahora arriba, al lado del número de radicado, en la primera hoja. Antes iba al pie de la última y, con descripciones largas, terminaba solo en una hoja casi vacía. Una descripción larga sigue en la hoja siguiente con el título «(continúa)» (antes el recuadro se cortaba), y las hojas 2 en adelante llevan el radicado arriba y «Página X de Y» abajo.
 - **Responder una PQR:** el cuadro del mensaje empieza con 10 líneas, crece mientras se escribe hasta media pantalla y tiene el botón «Ampliar» para escribir a pantalla completa (se vuelve con «Listo» o Esc).
+- **Lista de PQRS:** primero las radicadas, luego en proceso, resueltas y cerradas, con la más reciente arriba en cada grupo (antes iban primero las sin responder más antiguas). Cada columna se ordena con un clic en su título; «Fecha» empieza por las más recientes. «Volver al orden por estado» deshace el orden elegido.
 
 ## 1.5.1 — 2026-11-27
 

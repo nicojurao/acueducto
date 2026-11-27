@@ -8,6 +8,7 @@ import { ENTREGAS_FALLIDAS } from "../../lib/eventosCorreo.js";
 import { generarConstanciaPqrPdf, generarConstanciaPqrBuffer } from "../../lib/pqrConstancia.js";
 import { guardarArchivo, borrarArchivos } from "../../lib/storage.js";
 import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
+import { comparadorPqrs, leerOrdenPqrs } from "../../lib/ordenPqrs.js";
 import { logger } from "../../lib/logger.js";
 import { requirePermiso } from "../../middleware/auth.js";
 import { fechaLegibleColombia, horaLegibleColombia } from "../../lib/fechaColombia.js";
@@ -48,25 +49,11 @@ const uploadAdjuntos = multer({
   fileFilter: (_req, file, cb) => cb(null, TIPOS_ADJUNTO_PERMITIDOS.test(file.mimetype)),
 });
 
-// Sin responder primero (las más antiguas sin contestar arriba de todo, para que no se queden
-// olvidadas), y luego las que ya tienen respuesta, con la resuelta más reciente primero. No es un
-// solo ORDER BY de SQL porque cada mitad necesita una dirección distinta (ASC en un grupo, DESC en
-// el otro) — con los volúmenes de PQR de este acueducto (decenas, no miles), ordenar en memoria
-// después de traerlas es más simple que armar el SQL crudo equivalente.
-function compararPqrs(a: { respuesta: string | null; createdAt: Date; respondidaEn: Date | null; updatedAt: Date }, b: typeof a): number {
-  const aSinResponder = !a.respuesta;
-  const bSinResponder = !b.respuesta;
-  if (aSinResponder !== bSinResponder) return aSinResponder ? -1 : 1;
-  if (aSinResponder) return a.createdAt.getTime() - b.createdAt.getTime();
-  const fechaA = (a.respondidaEn ?? a.updatedAt).getTime();
-  const fechaB = (b.respondidaEn ?? b.updatedAt).getTime();
-  return fechaB - fechaA;
-}
-
 // Listado paginado — filtrable por estado, por texto (radicado, nombre, documento o NUID) y por
-// rango de fecha de radicación.
+// rango de fecha de radicación, y ordenable por columna (?orden=&dir=, ver lib/ordenPqrs.ts).
 pqrsRouter.get("/", async (req, res) => {
   const { estado, q, page, limit, fechaDesde, fechaHasta } = req.query;
+  const { columna, direccion } = leerOrdenPqrs(req.query.orden, req.query.dir);
   const filtros: any[] = [];
   if (estado) filtros.push({ estado: String(estado) });
   const palabras = q ? palabrasDeBusqueda(String(q)) : [];
@@ -97,7 +84,7 @@ pqrsRouter.get("/", async (req, res) => {
     prisma.pqr.findMany({ where, include: includeDetalle }),
     prisma.pqr.count({ where }),
   ]);
-  todas.sort(compararPqrs);
+  todas.sort(comparadorPqrs(columna, direccion));
   const data = todas.slice((pageNum - 1) * limitNum, pageNum * limitNum);
   res.json({ data, total, page: pageNum, limit: limitNum });
 });

@@ -115,13 +115,19 @@ export const pqrsApi = {
   listPaginado: (
     page: number,
     limit: number,
-    filtros?: { estado?: EstadoPqr | ""; q?: string; fechaDesde?: string; fechaHasta?: string }
+    filtros?: { estado?: EstadoPqr | ""; q?: string; fechaDesde?: string; fechaHasta?: string },
+    // Columna y dirección (backend lib/ordenPqrs.ts). Sin esto: por estado, la más reciente primero.
+    orden?: { campo: string; dir: "asc" | "desc" }
   ) => {
     const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (filtros?.estado) qs.set("estado", filtros.estado);
     if (filtros?.q) qs.set("q", filtros.q);
     if (filtros?.fechaDesde) qs.set("fechaDesde", filtros.fechaDesde);
     if (filtros?.fechaHasta) qs.set("fechaHasta", filtros.fechaHasta);
+    if (orden) {
+      qs.set("orden", orden.campo);
+      qs.set("dir", orden.dir);
+    }
     return request<{ data: PqrResumen[]; total: number; page: number; limit: number }>(`/api/pqrs?${qs}`);
   },
   resumen: () => request<Record<EstadoPqr, number>>("/api/pqrs/resumen"),
