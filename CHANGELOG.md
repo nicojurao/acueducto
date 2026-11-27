@@ -3,6 +3,11 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.5.2 — 2026-11-27
+
+- **Constancia de radicación (PDF):** el QR de seguimiento va ahora arriba, al lado del número de radicado, en la primera hoja. Antes iba al pie de la última y, con descripciones largas, terminaba solo en una hoja casi vacía. Una descripción larga sigue en la hoja siguiente con el título «(continúa)» (antes el recuadro se cortaba), y las hojas 2 en adelante llevan el radicado arriba y «Página X de Y» abajo.
+- **Responder una PQR:** el cuadro del mensaje empieza con 10 líneas, crece mientras se escribe hasta media pantalla y tiene el botón «Ampliar» para escribir a pantalla completa (se vuelve con «Listo» o Esc).
+
 ## 1.5.1 — 2026-11-27
 
 - **Formulario público de PQR:** quien elige «continuar sin buscar» ya no ve «No encontramos ese documento registrado» (no había buscado ninguno). Ahora dice «Completa tus datos para continuar» con un enlace para volver a buscar el documento.

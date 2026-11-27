@@ -7,6 +7,7 @@ import { useCierreAnimado } from "../lib/useCierreAnimado";
 import { inputClass } from "../lib/ui";
 import { comprimirFotos } from "../lib/comprimirImagen";
 import CorreosPqr from "./CorreosPqr";
+import AreaTextoAmpliable from "./AreaTextoAmpliable";
 
 function fmtFechaHora(fecha: string): string {
   return new Date(fecha).toLocaleString("es-CO", {
@@ -515,12 +516,11 @@ export default function PqrDetalleModal({
 
             {puedeAvanzado && (
               <form onSubmit={enviarMensaje} className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-                <textarea
-                  rows={3}
+                <AreaTextoAmpliable
+                  etiqueta="Mensaje para el ciudadano"
                   value={mensajeTexto}
-                  onChange={(e) => setMensajeTexto(e.target.value)}
+                  onChange={setMensajeTexto}
                   placeholder="Escribe una aclaración, actualización o la respuesta final..."
-                  className={`${inputClass} w-full resize-none`}
                 />
                 <div>
                   <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
