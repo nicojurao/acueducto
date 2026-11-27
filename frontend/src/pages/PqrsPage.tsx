@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageSquareWarning, ChevronLeft, ChevronRight, FileBarChart, History, SlidersHorizontal } from "lucide-react";
+import { MessageSquareWarning, ChevronLeft, ChevronRight, FileBarChart, History, SlidersHorizontal, MailWarning } from "lucide-react";
 import { api, PqrResumen, EstadoPqr } from "../api/client";
 import { useAuth } from "../contexts/AuthContext";
 import { useEsMovil } from "../lib/useEsMovil";
@@ -297,7 +297,14 @@ export default function PqrsPage() {
                   className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60"
                 >
                   <td className="whitespace-nowrap px-4 py-2.5 font-medium text-slate-800 dark:text-slate-100">
-                    {p.numeroRadicado ?? `#${p.id}`}
+                    <span className="inline-flex items-center gap-1.5">
+                      {p.numeroRadicado ?? `#${p.id}`}
+                      {(p._count?.correos ?? 0) > 0 && (
+                        <span title="Hay correos al ciudadano que no han salido: ábrela para ver el detalle o reenviarlos">
+                          <MailWarning className="h-4 w-4 text-amber-500" aria-label="Correo no enviado" />
+                        </span>
+                      )}
+                    </span>
                   </td>
                   <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300">{p.nombre}</td>
                   <td className="hidden px-4 py-2.5 text-slate-700 dark:text-slate-400 md:table-cell">

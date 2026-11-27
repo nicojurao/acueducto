@@ -1,40 +1,24 @@
-import nodemailer from "nodemailer";
-import { logger } from "./logger.js";
 import { prisma } from "./prisma.js";
 import { obtenerEmpresa } from "./empresaCache.js";
-import { opcionesTransporteSmtp } from "./smtpOpciones.js";
+import { encolarCorreo, type TipoCorreo } from "./colaCorreos.js";
+import { correoParaAvisosInternos } from "./correoReintentos.js";
 
 function escaparHtml(texto: string): string {
   return texto.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-// El transportador se arma en cada envío (no una sola vez al importar el módulo, como antes) —
-// ahora el SMTP sale de Empresa (ver lib/empresaCache.ts), que puede cambiar en caliente desde el
-// wizard o el panel de administración, sin reiniciar el backend. nodemailer.createTransport() es
-// barato, no hay necesidad de cachear el objeto en sí.
+// Todos los correos pasan por la bandeja de salida (lib/colaCorreos.ts): se guardan, se intentan
+// enviar de inmediato y, si fallan, se reintentan solos; el detalle de la PQR muestra su estado.
 async function enviar(
+  tipo: TipoCorreo,
+  pqrId: number | null,
   destinatario: string,
   asunto: string,
   textoPlano: string,
   html: string,
   adjuntos?: { filename: string; content: Buffer }[]
 ) {
-  const empresa = await obtenerEmpresa();
-  if (!empresa.smtpHost || !empresa.smtpUser || !empresa.smtpPass) {
-    logger.warn(`Correo SMTP no configurado (falta host/usuario/clave en Empresa) — no se envió "${asunto}" a ${destinatario}`);
-    return;
-  }
-  // 465 = TLS implícito; cualquier otro puerto (587, 2525 de los servicios de envío) = STARTTLS
-  // obligatorio. Ver lib/smtpOpciones.ts.
-  const transportador = nodemailer.createTransport(opcionesTransporteSmtp(empresa));
-  await transportador.sendMail({
-    from: empresa.smtpFrom || empresa.smtpUser,
-    to: destinatario,
-    subject: asunto,
-    text: textoPlano,
-    html,
-    attachments: adjuntos,
-  });
+  await encolarCorreo({ tipo, pqrId, destinatario, asunto, texto: textoPlano, html, adjuntos });
 }
 
 // Encabezados editables (panel de Parametrización, ver comercial/pqrs.ts), uno por cada momento
@@ -49,6 +33,7 @@ async function obtenerEncabezado(tipo: TipoEncabezado): Promise<string> {
 }
 
 interface PqrParaCorreo {
+  id: number;
   numeroRadicado: string | null;
   email: string;
   nombre: string;
@@ -64,6 +49,8 @@ export async function enviarCorreoPqrCreada(pqr: PqrParaCorreo, constanciaPdf?: 
   const nombre = escaparHtml(pqr.nombre);
   const encabezado = await obtenerEncabezado("encabezadoRadicacion");
   await enviar(
+    "pqr_radicada",
+    pqr.id,
     pqr.email,
     `Tu PQR ${radicado} fue radicada`,
     `Hola ${pqr.nombre},\n\n` +
@@ -91,6 +78,8 @@ export async function enviarCorreoPqrRespondida(pqr: PqrParaCorreo & { respuesta
   const respuesta = pqr.respuesta ?? "";
   const encabezado = await obtenerEncabezado("encabezadoCierre");
   await enviar(
+    "pqr_respondida",
+    pqr.id,
     pqr.email,
     `Tu PQR ${radicado} fue respondida`,
     `Hola ${pqr.nombre},\n\n` +
@@ -119,6 +108,8 @@ export async function enviarCorreoPqrMensaje(pqr: PqrParaCorreo & { mensaje: str
   const nombre = escaparHtml(pqr.nombre);
   const encabezado = await obtenerEncabezado("encabezadoRespuesta");
   await enviar(
+    "pqr_mensaje",
+    pqr.id,
     pqr.email,
     `Tienes una actualización en tu PQR ${radicado}`,
     `Hola ${pqr.nombre},\n\n` +
@@ -142,10 +133,15 @@ export async function enviarCorreoPqrMensaje(pqr: PqrParaCorreo & { mensaje: str
 // hoy para que el equipo se entere sin tener que estar revisando el panel a cada rato.
 export async function enviarCorreoPqrMensajeCiudadano(pqr: PqrParaCorreo & { mensaje: string }): Promise<void> {
   const empresa = await obtenerEmpresa();
-  if (!empresa.smtpUser) return;
+  // Al buzón del remitente (pqrs@…), no al usuario SMTP: con un servicio de envío (Brevo) el usuario
+  // es un login técnico y no recibe correo. Ver correoParaAvisosInternos.
+  const destino = correoParaAvisosInternos(empresa);
+  if (!destino) return;
   const radicado = pqr.numeroRadicado ?? "";
   await enviar(
-    empresa.smtpUser,
+    "pqr_mensaje_ciudadano",
+    pqr.id,
+    destino,
     `${pqr.nombre} respondió en la PQR ${radicado}`,
     `${pqr.nombre} (${pqr.email}) dejó un mensaje nuevo en la PQR ${radicado}:\n\n${pqr.mensaje}\n\n` +
       `Revísalo desde el panel de PQRS en Fluvi.`,

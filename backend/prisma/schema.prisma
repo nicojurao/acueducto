@@ -865,6 +865,7 @@ model Pqr {
   notas          Nota[]
   acuerdosPago   AcuerdoPago[]
   suspensiones   Suspension[]
+  correos        CorreoSaliente[]
 
   @@index([terceroId])
   @@index([suscriptorId])
@@ -1475,4 +1476,30 @@ model SincronizacionIntegra {
   usuarioNombre  String?
 
   @@index([inicio])
+}
+
+// Bandeja de salida de correos (lib/colaCorreos.ts): cada correo se guarda ANTES de intentar enviarlo, y
+// si falla se reintenta solo con esperas crecientes (≈ 22 h en total) antes de quedar «fallido». Así un
+// SMTP caído o bloqueado (pasó en 2026-11) no hace perder correos en silencio, y desde el detalle de la
+// PQR se ve el estado de cada uno y se puede reenviar. Borrar la PQR borra sus correos.
+model CorreoSaliente {
+  id             Int       @id @default(autoincrement())
+  tipo           String    // "pqr_radicada" | "pqr_respondida" | "pqr_mensaje" | "pqr_mensaje_ciudadano"
+  pqrId          Int?
+  pqr            Pqr?      @relation(fields: [pqrId], references: [id], onDelete: Cascade)
+  destinatario   String
+  asunto         String
+  texto          String
+  html           String
+  // [{ filename, base64 }] — p. ej. la constancia en PDF del correo de radicación
+  adjuntos       Json?
+  estado         String    @default("pendiente") // "pendiente" | "enviado" | "fallido"
+  intentos       Int       @default(0)
+  ultimoError    String?
+  proximoIntento DateTime  @default(now())
+  enviadoEn      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([estado, proximoIntento])
+  @@index([pqrId])
 }

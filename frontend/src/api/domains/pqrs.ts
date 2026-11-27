@@ -35,6 +35,24 @@ export interface PqrResumen {
   updatedAt: string;
   tercero: { id: number; tipoDocumento: string; numeroDocumento: string | null; nombre: string; email: string | null; telefono: string | null } | null;
   suscriptor: { id: number; codigo: string; nombre: string; direccion: string | null; barrioCat: { nombre: string } | null } | null;
+  // correos que ya se intentaron y no han salido (pendientes de reintento o fallidos)
+  _count?: { correos: number };
+}
+
+// Bandeja de salida de correos de una PQR (backend lib/colaCorreos.ts).
+export type EstadoCorreo = "pendiente" | "enviado" | "fallido";
+export type TipoCorreoPqr = "pqr_radicada" | "pqr_respondida" | "pqr_mensaje" | "pqr_mensaje_ciudadano";
+export interface CorreoPqr {
+  id: number;
+  tipo: TipoCorreoPqr;
+  destinatario: string;
+  asunto: string;
+  estado: EstadoCorreo;
+  intentos: number;
+  ultimoError: string | null;
+  proximoIntento: string;
+  enviadoEn: string | null;
+  createdAt: string;
 }
 
 export interface DetalleCausalSui {
@@ -94,6 +112,10 @@ export const pqrsApi = {
   descargarConstancia: (id: number) => descargarArchivo(`/api/pqrs/${id}/constancia.pdf`, `constancia-pqr-${id}.pdf`, true),
   cambiarEstado: (id: number, estado: EstadoPqr) =>
     request<PqrResumen>(`/api/pqrs/${id}/estado`, { method: "PUT", body: JSON.stringify({ estado }) }),
+  correos: (id: number) => request<CorreoPqr[]>(`/api/pqrs/${id}/correos`),
+  reenviarCorreo: (id: number, correoId: number) =>
+    request<{ resultado: string; correo: CorreoPqr | null }>(`/api/pqrs/${id}/correos/${correoId}/reenviar`, { method: "POST" }),
+  reenviarConstancia: (id: number) => request<{ ok: boolean }>(`/api/pqrs/${id}/correos/radicacion`, { method: "POST" }),
   // Eliminación permanente (permiso pqrs_eliminar). «confirmacion» debe ser el radicado (o «#<id>»): el
   // backend lo vuelve a comprobar.
   eliminar: (id: number, confirmacion: string) =>

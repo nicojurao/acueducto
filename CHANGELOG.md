@@ -3,6 +3,13 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.4.0 — 2026-11-27
+
+- **Correos que ya no se pierden:** cada correo de PQRS se guarda en una bandeja de salida antes de enviarse. Si falla (servidor de correo caído, internet bloqueado), se reintenta solo durante unas 22 horas (1, 5 y 15 min, 1, 3, 6 y 12 h) antes de quedar «no se pudo enviar».
+- **En el detalle de la PQR:** nueva sección «Correos al ciudadano» con el estado de cada correo y el motivo si falló, botón «Reenviar» y botón «Reenviar constancia de radicación» (sirve también para las PQR radicadas mientras el correo estuvo caído).
+- **En la lista de PQRS:** un ícono marca las PQR que tienen correos sin salir.
+- **Corrección:** el aviso interno «el ciudadano respondió en la PQR…» ahora llega al buzón del remitente (pqrs@acbum.com.co); con el servicio de envío se habría ido al usuario técnico de Brevo.
+
 ## 1.3.2 — 2026-11-27
 
 - **Correo por servicios de envío (puerto 2525):** Fluvi ahora usa cifrado STARTTLS en cualquier puerto que no sea el 465 (587, 2525…) y exige el cifrado (no manda la clave sin cifrar). Permite enviar por un servicio como Brevo cuando el proveedor de internet bloquea 465 y 587. Antes solo el 587 funcionaba así y el 2525 fallaba. Pista sobre los puertos en Administración → Empresa → Correo.

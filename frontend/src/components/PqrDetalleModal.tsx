@@ -6,6 +6,7 @@ import { useToast } from "../contexts/ToastContext";
 import { useCierreAnimado } from "../lib/useCierreAnimado";
 import { inputClass } from "../lib/ui";
 import { comprimirFotos } from "../lib/comprimirImagen";
+import CorreosPqr from "./CorreosPqr";
 
 function fmtFechaHora(fecha: string): string {
   return new Date(fecha).toLocaleString("es-CO", {
@@ -46,6 +47,8 @@ export default function PqrDetalleModal({
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
   const [textoConfirmacion, setTextoConfirmacion] = useState("");
   const [eliminando, setEliminando] = useState(false);
+  // Sube cuando algo pudo generar un correo nuevo (un mensaje del funcionario), para recargar la lista de correos.
+  const [versionCorreos, setVersionCorreos] = useState(0);
   const { mostrar, mostrarError } = useToast();
   const { saliendo, cerrar } = useCierreAnimado(onClose);
   const [pqr, setPqr] = useState(pqrInicial);
@@ -151,6 +154,7 @@ export default function PqrDetalleModal({
       setTipoRespuesta("");
       setTipoNotificacion("");
       mostrar(esRespuestaFinal ? "Respuesta final guardada." : "Mensaje enviado.", "exito");
+      setVersionCorreos((v) => v + 1);
       onCambio();
     } catch (err) {
       mostrarError(err, "no se pudo enviar el mensaje");
@@ -301,6 +305,8 @@ export default function PqrDetalleModal({
               </p>
             )}
           </div>
+
+          <CorreosPqr pqrId={pqr.id} puedeAvanzado={puedeAvanzado} version={versionCorreos} onCambio={onCambio} />
 
           <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
             <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Descripción</h3>

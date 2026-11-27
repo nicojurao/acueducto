@@ -1,8 +1,9 @@
 import { Router } from "express";
 import multer from "multer";
 import { prisma } from "../../lib/prisma.js";
-import { enviarCorreoPqrRespondida, enviarCorreoPqrMensaje } from "../../lib/correo.js";
-import { generarConstanciaPqrPdf } from "../../lib/pqrConstancia.js";
+import { enviarCorreoPqrRespondida, enviarCorreoPqrMensaje, enviarCorreoPqrCreada } from "../../lib/correo.js";
+import { reenviarCorreo, SELECCION_CORREO } from "../../lib/colaCorreos.js";
+import { generarConstanciaPqrPdf, generarConstanciaPqrBuffer } from "../../lib/pqrConstancia.js";
 import { guardarArchivo, borrarArchivos } from "../../lib/storage.js";
 import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
 import { logger } from "../../lib/logger.js";
@@ -18,6 +19,8 @@ const ESTADOS = ["radicada", "en_proceso", "resuelta", "cerrada"] as const;
 const includeDetalle = {
   tercero: { select: { id: true, tipoDocumento: true, numeroDocumento: true, nombre: true, email: true, telefono: true } },
   suscriptor: { select: { id: true, codigo: true, nombre: true, direccion: true, barrioCat: { select: { nombre: true } } } },
+  // Correos que no han salido (ya se intentaron y siguen pendientes, o fallaron): aviso en la lista.
+  _count: { select: { correos: { where: { estado: { not: "enviado" }, intentos: { gt: 0 } } } } },
 };
 
 // Para el detalle de una sola PQR (no el listado): además de tercero/suscriptor, el hilo completo
@@ -459,6 +462,46 @@ pqrsRouter.delete("/:id", requirePermiso("pqrs_eliminar"), async (req, res) => {
   await borrarArchivos(archivos);
   logger.info({ pqrId: pqr.id, radicado: esperado, usuarioId: req.usuario!.id, archivos: archivos.length }, "PQR eliminada");
   res.json({ ok: true, radicado: esperado, archivosBorrados: archivos.length });
+});
+
+// Correos al ciudadano de esta PQR (bandeja de salida, lib/colaCorreos.ts): estado de cada uno, sin el
+// contenido. Lo ve cualquiera con pqrs_ver; reenviar pide pqrs_avanzado (lo exige el montaje en index.ts
+// para todo lo que no es GET).
+pqrsRouter.get("/:id/correos", async (req, res) => {
+  const correos = await prisma.correoSaliente.findMany({
+    where: { pqrId: Number(req.params.id) },
+    orderBy: { createdAt: "desc" },
+    select: SELECCION_CORREO,
+  });
+  res.json(correos);
+});
+
+// Reenvía un correo de la bandeja (fallido, pendiente o incluso ya enviado si el ciudadano dice que no
+// le llegó): vuelve a pendiente, con los intentos en cero, y lo intenta de inmediato.
+pqrsRouter.post("/:id/correos/:correoId/reenviar", async (req, res) => {
+  const correo = await prisma.correoSaliente.findFirst({
+    where: { id: Number(req.params.correoId), pqrId: Number(req.params.id) },
+    select: { id: true },
+  });
+  if (!correo) return res.status(404).json({ error: "Correo no encontrado" });
+  res.json(await reenviarCorreo(correo.id));
+});
+
+// Vuelve a mandar al ciudadano la constancia de radicación (con el PDF). Sirve para cualquier PQR,
+// también las radicadas antes de existir la bandeja de salida, cuyos correos no quedaron registrados
+// (p. ej. las de noviembre de 2026, cuando el correo estuvo caído).
+pqrsRouter.post("/:id/correos/radicacion", async (req, res) => {
+  const pqr = await prisma.pqr.findUnique({
+    where: { id: Number(req.params.id) },
+    include: { suscriptor: { select: { codigo: true, direccion: true, barrioCat: { select: { nombre: true } } } } },
+  });
+  if (!pqr) return res.status(404).json({ error: "No encontrada" });
+  const constancia = await generarConstanciaPqrBuffer(pqr).catch((err) => {
+    logger.error({ err }, "No se pudo generar la constancia en PDF para reenviarla");
+    return undefined;
+  });
+  await enviarCorreoPqrCreada(pqr, constancia);
+  res.status(201).json({ ok: true });
 });
 
 pqrsRouter.put("/:id/estado", async (req, res) => {

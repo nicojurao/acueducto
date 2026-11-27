@@ -65,6 +65,7 @@ import { obtenerEmpresa } from "./lib/empresaCache.js";
 import { iniciarCronSnapshotAlmacenamiento } from "./lib/snapshotAlmacenamiento.js";
 import { iniciarCronSnapshotPeriodo } from "./lib/snapshotPeriodo.js";
 import { iniciarCronIntegra } from "./lib/integra/sincronizacion.js";
+import { iniciarColaCorreos } from "./lib/colaCorreos.js";
 import { integraRouter } from "./routes/administracion/integra.js";
 
 // Dominios desde los que se permite llamar a la API por CORS. Las llamadas normales de la app
@@ -267,3 +268,4 @@ app.listen(port, () => {
 iniciarCronSnapshotAlmacenamiento(logger);
 iniciarCronSnapshotPeriodo(logger);
 iniciarCronIntegra(logger);
+iniciarColaCorreos(logger);
