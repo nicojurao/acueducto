@@ -3,6 +3,10 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.3.2 — 2026-11-27
+
+- **Correo por servicios de envío (puerto 2525):** Fluvi ahora usa cifrado STARTTLS en cualquier puerto que no sea el 465 (587, 2525…) y exige el cifrado (no manda la clave sin cifrar). Permite enviar por un servicio como Brevo cuando el proveedor de internet bloquea 465 y 587. Antes solo el 587 funcionaba así y el 2525 fallaba. Pista sobre los puertos en Administración → Empresa → Correo.
+
 ## 1.3.1 — 2026-11-26
 
 - **Formulario público de PQR:** ya no se recarga solo mientras el ciudadano escribe. Pasaba una vez, en quien tenía guardada una versión vieja del sitio de PQRS, al actualizarse a la fuerza. En los sitios públicos (PQRS y documentos) la versión nueva ahora se activa cuando el visitante cierra la página; en la app operativa sigue el aviso con cuenta regresiva.

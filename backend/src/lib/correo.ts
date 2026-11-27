@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { logger } from "./logger.js";
 import { prisma } from "./prisma.js";
 import { obtenerEmpresa } from "./empresaCache.js";
+import { opcionesTransporteSmtp } from "./smtpOpciones.js";
 
 function escaparHtml(texto: string): string {
   return texto.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -23,14 +24,9 @@ async function enviar(
     logger.warn(`Correo SMTP no configurado (falta host/usuario/clave en Empresa) — no se envió "${asunto}" a ${destinatario}`);
     return;
   }
-  const transportador = nodemailer.createTransport({
-    host: empresa.smtpHost,
-    port: empresa.smtpPort || 465,
-    // 587 es STARTTLS (empieza sin cifrar y sube a TLS); cualquier otro puerto (465 típico de
-    // cPanel/Zimbra) es TLS implícito desde la conexión.
-    secure: empresa.smtpPort !== 587,
-    auth: { user: empresa.smtpUser, pass: empresa.smtpPass },
-  });
+  // 465 = TLS implícito; cualquier otro puerto (587, 2525 de los servicios de envío) = STARTTLS
+  // obligatorio. Ver lib/smtpOpciones.ts.
+  const transportador = nodemailer.createTransport(opcionesTransporteSmtp(empresa));
   await transportador.sendMail({
     from: empresa.smtpFrom || empresa.smtpUser,
     to: destinatario,

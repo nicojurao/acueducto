@@ -208,6 +208,10 @@ export function SeccionCorreo({ valores, onChange }: Props<keyof FormularioEmpre
         Cuenta de correo desde la que se notifican las PQRS (radicación, respuesta, cierre). Sin esto, el sistema
         sigue funcionando igual, solo no se envían esos correos.
       </p>
+      <p className="-mt-2 text-xs text-slate-500 dark:text-slate-400">
+        Puerto: 465 para conexión cifrada directa (lo típico del hosting); 587 o 2525 usan cifrado STARTTLS. El 2525 sirve con
+        servicios de envío (Brevo, SMTP2GO, Mailgun) cuando el proveedor de internet bloquea 465 y 587.
+      </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr]">
         <Campo etiqueta="Servidor SMTP">
           <input value={valores.smtpHost} onChange={(e) => onChange("smtpHost", e.target.value)} placeholder="mail.midominio.com" className={inputClass} />
