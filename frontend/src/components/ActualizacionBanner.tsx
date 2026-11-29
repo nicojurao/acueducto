@@ -26,15 +26,16 @@ export default function ActualizacionBanner() {
   // ejemplo se abrió la cámara para tomar la foto de una lectura) se detiene en vez de gastarse y
   // recargar la página justo cuando la persona vuelve.
   useEffect(() => {
-    if (!aviso || pospuesta || actualizando) return;
+    // Mientras la versión nueva todavía baja no hay cuenta: empieza cuando queda lista.
+    if (!aviso || !aviso.lista || pospuesta || actualizando) return;
     const reloj = setInterval(() => {
       if (document.visibilityState === "visible") setRestante((s) => s - 1);
     }, 1000);
     return () => clearInterval(reloj);
-  }, [aviso?.id, pospuesta, actualizando]);
+  }, [aviso?.id, aviso?.lista, pospuesta, actualizando]);
 
   useEffect(() => {
-    if (aviso && !pospuesta && !actualizando && restante <= 0) actualizarYa();
+    if (aviso?.lista && !pospuesta && !actualizando && restante <= 0) actualizarYa();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restante]);
 
@@ -65,7 +66,7 @@ export default function ActualizacionBanner() {
       >
         <div className="flex items-start gap-3 p-4">
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-200">
-            <RefreshCw size={18} className={actualizando ? "animate-spin" : ""} />
+            <RefreshCw size={18} className={actualizando || !aviso.lista ? "animate-spin" : ""} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -75,13 +76,18 @@ export default function ActualizacionBanner() {
                   ? `Hay una versión nueva (v${aviso.versionNueva})`
                   : "Hay una versión nueva"}
             </p>
-            {!actualizando && (
+            {!actualizando && !aviso.lista && (
+              <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+                Descargándola… La app se actualizará sola en cuanto esté lista. Estás en la v{VERSION_APP}.
+              </p>
+            )}
+            {!actualizando && aviso.lista && (
               <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
                 La app se actualizará sola en <span aria-hidden="true" className="font-semibold tabular-nums">{Math.max(restante, 0)} s</span>
                 <span className="sr-only">unos segundos</span>. Estás en la v{VERSION_APP}.
               </p>
             )}
-            {!actualizando && (
+            {!actualizando && aviso.lista && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   onClick={actualizarYa}
@@ -99,9 +105,14 @@ export default function ActualizacionBanner() {
             )}
           </div>
         </div>
-        {!actualizando && (
+        {!actualizando && aviso.lista && (
           <div className="h-1 bg-brand-100 dark:bg-slate-800">
             <div className="h-full bg-brand-500 transition-[width] duration-1000 ease-linear" style={{ width: `${progreso}%` }} />
+          </div>
+        )}
+        {!actualizando && !aviso.lista && (
+          <div className="h-1 overflow-hidden bg-brand-100 dark:bg-slate-800">
+            <div className="h-full w-1/3 animate-[barra_1.1s_ease-in-out_infinite] rounded-full bg-brand-500" />
           </div>
         )}
       </div>

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { X, Camera, AlertCircle, CheckCircle2, Pencil, Trash2, MapPin, Loader2, CloudOff, UserRound, Calendar, User } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, Camera, AlertCircle, CheckCircle2, Pencil, Trash2, MapPin, Loader2, CloudOff, UserRound, Calendar, User, Upload } from "lucide-react";
 import { api, urlFoto, LecturaPendiente } from "../api/client";
 import { useConfirm, useErrorHandler } from "./ConfirmModal";
 import CamaraModal from "./CamaraModal";
@@ -69,6 +69,17 @@ export default function LecturaModal({
   // dispositivo en ESE momento no dice nada de dónde se tomó la foto y no se debe guardar.
   const [fotoDesdeCamara, setFotoDesdeCamara] = useState(false);
   const [quitarFoto, setQuitarFoto] = useState(false);
+  // Miniatura de la foto recién tomada/subida (se libera al cambiarla o al cerrar).
+  const [fotoVista, setFotoVista] = useState<string | null>(null);
+  useEffect(() => {
+    if (!foto) {
+      setFotoVista(null);
+      return;
+    }
+    const url = URL.createObjectURL(foto);
+    setFotoVista(url);
+    return () => URL.revokeObjectURL(url);
+  }, [foto]);
   const [camaraAbierta, setCamaraAbierta] = useState(false);
   const [verSuscriptor, setVerSuscriptor] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -466,6 +477,68 @@ export default function LecturaModal({
             </div>
           ) : (
             <div className="space-y-3">
+              {/* La foto en vivo es lo principal de la toma (con la guía para que quede derecha): va
+                  primero y grande. Subir una foto guardada queda abajo, como alternativa. */}
+              {foto && fotoVista ? (
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                  <a href={fotoVista} target="_blank" rel="noreferrer" className="shrink-0" title="Ver la foto grande">
+                    <img src={fotoVista} alt="Foto del medidor" className="h-20 w-20 rounded-lg object-cover" />
+                  </a>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      Foto lista
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {fotoDesdeCamara ? "Tomada con la cámara" : "Foto subida"}. Tócala para verla grande.
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                      <button
+                        type="button"
+                        onClick={() => setCamaraAbierta(true)}
+                        className="flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline dark:text-brand-400"
+                      >
+                        <Camera className="h-3.5 w-3.5" />
+                        Tomar otra
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFoto(null);
+                          setFotoDesdeCamara(false);
+                        }}
+                        className="flex items-center gap-1 text-xs font-medium text-red-500 hover:underline"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Quitar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setCamaraAbierta(true)}
+                  className={`flex w-full items-center justify-center gap-3 rounded-xl px-4 py-4 text-base font-semibold ${
+                    lectura
+                      ? "border-2 border-brand-300 text-brand-700 hover:bg-brand-50 dark:border-brand-500/40 dark:text-brand-300 dark:hover:bg-brand-500/10"
+                      : "bg-brand-600 text-white shadow-sm hover:bg-brand-500"
+                  }`}
+                >
+                  <Camera className="h-7 w-7 shrink-0" />
+                  <span className="flex flex-col items-start text-left leading-tight">
+                    {lectura ? "Reemplazar la foto" : "Tomar foto del medidor"}
+                    <span className="text-xs font-normal opacity-80">
+                      {lectura
+                        ? "Si la que se subió quedó mal"
+                        : puedeGuardarSinFoto
+                        ? "Con la cámara en vivo (opcional)"
+                        : "Con la cámara en vivo (obligatoria)"}
+                    </span>
+                  </span>
+                </button>
+              )}
+
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -550,37 +623,6 @@ export default function LecturaModal({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCamaraAbierta(true)}
-                  className="flex items-center gap-1.5 rounded-lg border border-brand-200 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-400 dark:hover:bg-brand-500/10"
-                >
-                  <Camera className="h-3.5 w-3.5" />
-                  {foto
-                    ? foto.name
-                    : lectura
-                    ? "Reemplazar foto (se subió mal)"
-                    : puedeGuardarSinFoto
-                    ? "Foto del medidor (opcional)"
-                    : "Foto del medidor (obligatoria)"}
-                </button>
-                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
-                  Subir un archivo
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const archivo = e.target.files?.[0];
-                      setFoto(archivo ? await comprimirFoto(archivo) : null);
-                      setFotoDesdeCamara(false);
-                      setQuitarFoto(false);
-                    }}
-                  />
-                </label>
-              </div>
-
               <div>
                 <textarea
                   placeholder={
@@ -606,6 +648,25 @@ export default function LecturaModal({
                   Obteniendo ubicación...
                 </span>
               )}
+
+              {/* Alternativa a la cámara en vivo (sin GPS: no se sabe dónde se tomó esa foto). */}
+              <label className="flex w-fit cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-700 hover:underline dark:text-slate-400 dark:hover:text-slate-200">
+                <Upload className="h-3.5 w-3.5" />
+                ¿No puedes usar la cámara? Subir una foto guardada
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const archivo = e.target.files?.[0];
+                    if (!archivo) return;
+                    setFoto(await comprimirFoto(archivo));
+                    setFotoDesdeCamara(false);
+                    setQuitarFoto(false);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
 
               {editando && (
                 <button

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { avisarNuevaVersion, aplicarActualizacion, iniciarVigilanciaDeVersion, obtenerAviso, suscribirAviso, _reiniciarParaPruebas } from "./actualizacion";
+import { avisarDescarga, descargaFallida, avisarNuevaVersion, aplicarActualizacion, iniciarVigilanciaDeVersion, obtenerAviso, suscribirAviso, _reiniciarParaPruebas } from "./actualizacion";
 
 function trabajadorFalso() {
   return { postMessage: vi.fn() };
@@ -60,6 +60,32 @@ describe("actualizacion", () => {
     const primero = obtenerAviso()!.id;
     await avisarNuevaVersion(trabajadorFalso());
     expect(obtenerAviso()!.id).toBeGreaterThan(primero);
+  });
+
+  it("apenas se detecta, avisa mientras baja (sin cuenta) y al quedar lista conserva el número", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respuestaVersion("9.9.9")));
+    await avisarDescarga();
+    expect(obtenerAviso()).toMatchObject({ lista: false, versionNueva: "9.9.9" });
+    const idBajando = obtenerAviso()!.id;
+    await avisarNuevaVersion(trabajadorFalso());
+    expect(obtenerAviso()).toMatchObject({ lista: true, versionNueva: "9.9.9" });
+    expect(obtenerAviso()!.id).toBeGreaterThan(idBajando); // id nuevo → empieza la cuenta
+  });
+
+  it("si la descarga falla, se quita el aviso de «bajando»", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("x")));
+    await avisarDescarga();
+    descargaFallida();
+    expect(obtenerAviso()).toBeNull();
+  });
+
+  it("una descarga nueva no interrumpe una versión que ya está lista con su cuenta corriendo", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respuestaVersion("9.9.9")));
+    await avisarNuevaVersion(trabajadorFalso());
+    const lista = obtenerAviso();
+    await avisarDescarga();
+    descargaFallida();
+    expect(obtenerAviso()).toBe(lista);
   });
 
   it("aplicarActualizacion le manda SKIP_WAITING al worker que espera, una sola vez", async () => {

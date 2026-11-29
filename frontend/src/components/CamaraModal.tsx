@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Camera, RotateCcw, RotateCw, Check, Zap, ZapOff, ArrowUp, ScanLine, Loader2 } from "lucide-react";
+import { X, Camera, RotateCw, Check, Zap, ZapOff, ArrowUp, ScanLine, Loader2 } from "lucide-react";
 import { comprimirImagen } from "../lib/comprimirImagen";
 import { rotarImagen, siguienteGiro } from "../lib/rotarImagen";
 
@@ -8,7 +8,8 @@ import { rotarImagen, siguienteGiro } from "../lib/rotarImagen";
 // los números, con «Arriba» marcado, para que el lector gire el celular hasta que los números queden
 // derechos (muchas fotos llegaban de lado o al revés). Es solo una ayuda: la foto se guarda completa,
 // sin recortar. Todos los medidores del acueducto son redondos con la ventana de números horizontal.
-function GuiaMedidor() {
+// También queda encima de la foto ya tomada (modo "foto"), para cuadrarla con «Girar».
+function GuiaMedidor({ modo }: { modo: "camara" | "foto" }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
       <div
@@ -16,16 +17,18 @@ function GuiaMedidor() {
         style={{ width: "min(78vw, 56vh)", boxShadow: "0 0 0 9999px rgba(0, 0, 0, 0.35)" }}
       >
         <div className="absolute left-1/2 top-[26%] h-[17%] w-[62%] -translate-x-1/2 rounded-md border-[3px] border-amber-300" />
-        <span className="absolute left-1/2 top-[15%] -translate-x-1/2 whitespace-nowrap text-xs font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+        <span className="absolute left-1/2 top-[13%] -translate-x-1/2 whitespace-nowrap rounded bg-black/55 px-1.5 py-0.5 text-xs font-semibold text-white">
           Números aquí, derechos
         </span>
-        <span className="absolute bottom-[10%] left-1/2 flex -translate-x-1/2 flex-col items-center text-xs font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+        <span className="absolute bottom-[8%] left-1/2 flex -translate-x-1/2 flex-col items-center rounded bg-black/55 px-1.5 py-0.5 text-xs font-semibold text-white">
           <ArrowUp className="h-5 w-5" />
           Arriba
         </span>
       </div>
       <p className="absolute bottom-3 left-1/2 w-[92%] max-w-sm -translate-x-1/2 rounded-lg bg-black/60 px-3 py-1.5 text-center text-xs text-white">
-        Gira el celular hasta que los números del medidor queden derechos dentro del recuadro amarillo.
+        {modo === "camara"
+          ? "Gira el celular hasta que los números del medidor queden derechos dentro del recuadro amarillo."
+          : "¿Quedó de lado o al revés? Toca «Girar» hasta que los números queden derechos en el recuadro amarillo."}
       </p>
     </div>
   );
@@ -191,7 +194,7 @@ export default function CamaraModal({
       <div className="flex shrink-0 items-center justify-between px-4 py-3">
         <span className="text-sm font-medium text-white">Foto del medidor</span>
         <div className="flex items-center gap-1">
-          {guia === "medidor" && !foto && !error && (
+          {guia === "medidor" && !error && (
             <button
               onClick={() => setGuiaVisible((v) => !v)}
               title={guiaVisible ? "Ocultar la guía" : "Mostrar la guía"}
@@ -226,7 +229,7 @@ export default function CamaraModal({
         ) : (
           <video ref={videoRef} autoPlay playsInline muted className="max-h-full max-w-full object-contain" />
         )}
-        {guia === "medidor" && guiaVisible && !foto && !error && <GuiaMedidor />}
+        {guia === "medidor" && guiaVisible && !error && <GuiaMedidor modo={foto ? "foto" : "camara"} />}
       </div>
 
       <div className="flex shrink-0 items-center justify-center gap-6 px-4 py-6">
@@ -236,10 +239,11 @@ export default function CamaraModal({
               onClick={reintentar}
               className="flex flex-col items-center gap-1 text-xs font-medium text-white"
             >
+              {/* Ícono de cámara, no de flecha circular: con «Girar» al lado se confundían. */}
               <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40">
-                <RotateCcw className="h-5 w-5" />
+                <Camera className="h-5 w-5" />
               </span>
-              Repetir
+              Tomar otra
             </button>
             <button
               onClick={girar}

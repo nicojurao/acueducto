@@ -11,6 +11,10 @@ export interface AvisoActualizacion {
   id: number;
   // Número de la versión publicada ("1.2.0"); null si no se pudo consultar o es la misma de siempre.
   versionNueva: string | null;
+  // false mientras el navegador todavía la está bajando: el aviso sale apenas se detecta (con internet
+  // lento de celular la descarga tomaba casi un minuto y hasta entonces no se veía nada). true cuando
+  // quedó lista y esperando: recién ahí corre la cuenta regresiva.
+  lista: boolean;
 }
 
 let aviso: AvisoActualizacion | null = null;
@@ -63,20 +67,46 @@ async function leerVersionPublicada(): Promise<string | null> {
   }
 }
 
-// Un service worker nuevo terminó de instalarse y está esperando: se muestra el aviso. Si ya había
-// uno esperando y llega otro más nuevo, reemplaza al anterior y la cuenta regresiva vuelve a empezar.
+// Completa el número de la versión nueva en el aviso (si todavía no lo tiene). Solo se muestra si es
+// distinto del que ya está corriendo (si no, "actualizar a la 1.1.0" estando en la 1.1.0 confunde) y
+// si no llegó otro aviso mientras se consultaba.
+async function completarNumero(id: number): Promise<void> {
+  if (aviso?.versionNueva) return;
+  const publicada = await leerVersionPublicada();
+  if (aviso && id === contadorAvisos && publicada && publicada !== VERSION_APP) {
+    aviso = { ...aviso, versionNueva: publicada };
+    notificar();
+  }
+}
+
+// El navegador detectó una versión nueva y la está bajando: el aviso sale ya, sin cuenta regresiva.
+// Si ya había una lista esperando (con su cuenta corriendo), no se interrumpe: cuando la más nueva
+// termine de bajar, avisarNuevaVersion la reemplaza.
+export async function avisarDescarga(): Promise<void> {
+  if (aviso?.lista) return;
+  const id = ++contadorAvisos;
+  aviso = { id, versionNueva: aviso?.versionNueva ?? null, lista: false };
+  notificar();
+  await completarNumero(id);
+}
+
+// La descarga falló (sin conexión a mitad de camino, por ejemplo): se quita el aviso de "bajando". El
+// navegador lo vuelve a intentar en la próxima revisión.
+export function descargaFallida(): void {
+  if (!aviso || aviso.lista) return;
+  aviso = null;
+  notificar();
+}
+
+// Un service worker nuevo terminó de instalarse y está esperando: el aviso pasa a "lista" y empieza la
+// cuenta regresiva. Si ya había uno esperando y llega otro más nuevo, reemplaza al anterior y la cuenta
+// vuelve a empezar (id nuevo).
 export async function avisarNuevaVersion(trabajador: TrabajadorEnEspera): Promise<void> {
   trabajadorEnEspera = trabajador;
   const id = ++contadorAvisos;
-  aviso = { id, versionNueva: null };
+  aviso = { id, versionNueva: aviso && !aviso.lista ? aviso.versionNueva : null, lista: true };
   notificar();
-  const publicada = await leerVersionPublicada();
-  // Solo se muestra el número si es distinto del que ya está corriendo (si no, "actualizar a la 1.1.0"
-  // estando en la 1.1.0 confunde) y si no llegó otro aviso mientras se consultaba.
-  if (id === contadorAvisos && publicada && publicada !== VERSION_APP) {
-    aviso = { id, versionNueva: publicada };
-    notificar();
-  }
+  await completarNumero(id);
 }
 
 // Actualiza ya: le da la orden al worker que espera y la recarga ocurre cuando toma el control. Si por
@@ -108,9 +138,12 @@ export function iniciarVigilanciaDeVersion(): void {
     registro.addEventListener("updatefound", () => {
       const nuevo = registro.installing;
       if (!nuevo) return;
+      // Con un controlador ya activo = es una actualización (no la primera instalación): se avisa ya,
+      // mientras baja.
+      if (navigator.serviceWorker.controller) void avisarDescarga();
       nuevo.addEventListener("statechange", () => {
-        // "installed" con un controlador ya activo = es una actualización (no la primera instalación).
         if (nuevo.state === "installed" && navigator.serviceWorker.controller) void avisarNuevaVersion(nuevo);
+        if (nuevo.state === "redundant") descargaFallida();
       });
     });
 

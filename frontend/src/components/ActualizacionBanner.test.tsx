@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vite
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import ActualizacionBanner, { SEGUNDOS_CUENTA, ESPERA_POSPUESTA_MS } from "./ActualizacionBanner";
-import { avisarNuevaVersion, _reiniciarParaPruebas } from "../lib/actualizacion";
+import { avisarDescarga, avisarNuevaVersion, _reiniciarParaPruebas } from "../lib/actualizacion";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -55,6 +55,21 @@ describe("ActualizacionBanner", () => {
     expect(contenedor.textContent).toContain("Hay una versión nueva (v9.9.9)");
     expect(contenedor.textContent).toContain(`${SEGUNDOS_CUENTA} s`);
     expect(boton(contenedor, "Actualizar ahora")).toBeDefined();
+  });
+
+  it("mientras la versión nueva baja, avisa sin cuenta ni botones; al quedar lista empieza la cuenta", async () => {
+    await act(async () => {
+      await avisarDescarga();
+    });
+    expect(contenedor.textContent).toContain("Hay una versión nueva (v9.9.9)");
+    expect(contenedor.textContent).toContain("Descargándola");
+    expect(boton(contenedor, "Actualizar ahora")).toBeUndefined();
+    await pasar(60_000); // no se actualiza sola mientras baja
+    expect(trabajador.postMessage).not.toHaveBeenCalled();
+    await detectar();
+    expect(contenedor.textContent).toContain(`${SEGUNDOS_CUENTA} s`);
+    await pasar(SEGUNDOS_CUENTA * 1000);
+    expect(trabajador.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
   });
 
   it("la cuenta baja un segundo por segundo", async () => {

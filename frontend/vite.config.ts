@@ -85,6 +85,23 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // React y el router van en su propio archivo. Sin esto quedaban dentro del archivo principal,
+        // que cambia en cada versión (trae la versión, la fecha de compilación y los nombres de todas
+        // las pantallas), y como las librerías grandes (gráficas, etc.) importan React desde ahí, también
+        // cambiaban: cada actualización bajaba casi toda la app de nuevo (~450 KB comprimidos, casi un
+        // minuto con internet lento de celular). Separado, una actualización que toca una pantalla baja
+        // ~290 KB: las librerías quedan iguales y el navegador las reutiliza.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/.test(id)) {
+            return "vendor-react";
+          }
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

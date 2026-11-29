@@ -3,6 +3,12 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.5.5 — 2026-11-29
+
+- **Aviso de versión nueva al instante:** sale apenas el navegador detecta la versión nueva (unos 10 s después de publicarla), con «Descargándola…» mientras baja; la cuenta regresiva empieza cuando queda lista. Antes el aviso no aparecía hasta terminar la descarga: con internet lento de celular, más de un minuto sin ver nada.
+- **Actualizaciones más livianas:** React y el router van en un archivo aparte que casi nunca cambia, así que cada actualización baja ~35 % menos (antes se bajaba casi toda la app de nuevo cada vez).
+- **Foto de la lectura:** la guía del medidor se queda encima de la foto ya tomada, para cuadrarla con «Girar». «Repetir» pasa a ser «Tomar otra», con ícono de cámara (la flecha circular se confundía con «Girar»). En la pantalla de captura, «Tomar foto del medidor» es un botón grande arriba de todo; con la foto tomada se ve la miniatura (tocándola se ve grande) con «Tomar otra» y «Quitar». «Subir una foto guardada» queda abajo, como alternativa.
+
 ## 1.5.4 — 2026-11-29
 
 - **Lecturas:** ya no se puede guardar una lectura menor que la del periodo anterior (o, si es la primera, menor que la lectura inicial del medidor): el consumo saldría negativo, y casi siempre es un número mal digitado o la lectura de otro medidor. La pantalla de captura lo avisa apenas se escribe el número (también sin conexión) y no deja guardar; el servidor también lo rechaza. Si el medidor de verdad marca menos (lo cambiaron o gira al revés), se registra «No se tomó lectura este mes» con el motivo. Al capturar un mes atrasado, tampoco puede pasar la lectura del mes siguiente ya registrada. Corregir solo la foto o la observación de una lectura vieja que ya había quedado por debajo se sigue pudiendo.
