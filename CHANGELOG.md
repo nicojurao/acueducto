@@ -3,6 +3,11 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.5.4 — 2026-11-29
+
+- **Lecturas:** ya no se puede guardar una lectura menor que la del periodo anterior (o, si es la primera, menor que la lectura inicial del medidor): el consumo saldría negativo, y casi siempre es un número mal digitado o la lectura de otro medidor. La pantalla de captura lo avisa apenas se escribe el número (también sin conexión) y no deja guardar; el servidor también lo rechaza. Si el medidor de verdad marca menos (lo cambiaron o gira al revés), se registra «No se tomó lectura este mes» con el motivo. Al capturar un mes atrasado, tampoco puede pasar la lectura del mes siguiente ya registrada. Corregir solo la foto o la observación de una lectura vieja que ya había quedado por debajo se sigue pudiendo.
+- **Consumos atípicos:** ahora también salen los de consumo negativo (la lectura quedó por debajo de la anterior), primero en la lista, con la lectura anterior y la actual para ver el error. Filtro «Consumo negativo» / «Consumo alto». Los consumos negativos del histórico ya no bajan el promedio con el que se calcula si un consumo es alto. En Reportes, el enlace a los atípicos dice cuántos son negativos.
+
 ## 1.5.3 — 2026-11-27
 
 - **De la PQR al predio:** en el detalle de una PQR ligada a un predio, el botón «Ver predio» abre la ficha del predio (consumo, lecturas, medidor) encima de la PQR; al cerrarla, la PQR sigue igual, con la respuesta a medio escribir intacta. Si la PQR no quedó ligada a un predio pero sí a un tercero, se listan los predios de ese tercero, cada uno con su botón. En la lista de PQRS, una casita junto al radicado abre la ficha directamente (si el tercero tiene varios predios, abre la PQR para elegir). Solo aparece a quien tiene permiso de ver suscriptores.

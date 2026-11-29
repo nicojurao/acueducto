@@ -84,12 +84,23 @@ export default function LecturaModal({
 
   const anterior = Number(fila.lecturaAnteriorValor ?? 0);
   const consumoPreview = valorTexto !== "" ? Number(valorTexto) - anterior : null;
+  // Un medidor solo avanza: una lectura menor que la anterior no se deja guardar (el backend también
+  // la rechaza, lib/rangoLectura.ts). Se avisa acá antes, también sin conexión. Al corregir una
+  // lectura sin cambiarle el número (solo la foto u observación) no se bloquea, igual que en el backend.
+  const mismoValorQueAntes = !!lectura && valorTexto !== "" && Number(valorTexto) === Number(lectura.valorLectura);
+  const lecturaMenorQueAnterior =
+    fila.lecturaAnteriorValor != null &&
+    consumoPreview !== null &&
+    Number.isFinite(consumoPreview) &&
+    consumoPreview < 0 &&
+    !mismoValorQueAntes;
   const puedeGuardarSinFoto = usuario?.permisos?.includes("lecturas_sin_foto") ?? false;
   const faltaObservacionPorFoto = puedeGuardarSinFoto && !foto && !observaciones.trim();
 
   async function guardarLectura() {
     const valor = Number(valorTexto);
     if (!Number.isFinite(valor)) return;
+    if (lecturaMenorQueAnterior) return;
     if (!lectura && !foto && !puedeGuardarSinFoto) return;
     if (!lectura && !foto && faltaObservacionPorFoto) return;
 
@@ -474,6 +485,7 @@ export default function LecturaModal({
                   disabled={
                     guardando ||
                     valorTexto === "" ||
+                    lecturaMenorQueAnterior ||
                     (!lectura && !foto && !puedeGuardarSinFoto) ||
                     (!lectura && !foto && faltaObservacionPorFoto)
                   }
@@ -488,8 +500,20 @@ export default function LecturaModal({
                   <div className="h-full w-1/3 animate-[barra_1.1s_ease-in-out_infinite] rounded-full bg-brand-500" />
                 </div>
               )}
-              {consumoPreview !== null && Number.isFinite(consumoPreview) && (
-                <p className="text-xs text-slate-700 dark:text-slate-400">Consumo: {consumoPreview} m³</p>
+              {lecturaMenorQueAnterior ? (
+                <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    La lectura no puede ser menor que la anterior ({anterior}): el consumo daría{" "}
+                    {consumoPreview} m³. Revisa el número
+                    {lectura
+                      ? "."
+                      : "; si el medidor de verdad marca menos (lo cambiaron o gira al revés), usa «No se tomó lectura este mes» y escribe el motivo."}
+                  </span>
+                </div>
+              ) : (
+                consumoPreview !== null &&
+                Number.isFinite(consumoPreview) && <p className="text-xs text-slate-700 dark:text-slate-400">Consumo: {consumoPreview} m³</p>
               )}
 
               {lectura && editando && usuario?.rol.nombre === "admin" && lectura.fotoUrl && !foto && (

@@ -141,8 +141,11 @@ dashboardRouter.get("/atipicos", async (req, res) => {
     }),
   ]);
 
+  // Los consumos negativos del histórico (lecturas mal digitadas de antes de que se bloquearan,
+  // ver lib/rangoLectura.ts) no entran al promedio: lo bajarían y harían ver atípico a cualquiera.
   const historicasPorMedidor = new Map<number, number[]>();
   for (const h of historicasTodas) {
+    if (Number(h.consumo) < 0) continue;
     const lista = historicasPorMedidor.get(h.medidorId) ?? [];
     lista.push(Number(h.consumo));
     historicasPorMedidor.set(h.medidorId, lista);
@@ -153,35 +156,49 @@ dashboardRouter.get("/atipicos", async (req, res) => {
     suscriptorId: number;
     codigo: string;
     nombre: string;
+    // "negativo" = la lectura quedó por debajo de la anterior (imposible: casi siempre un número mal
+    // digitado); "alto" = consumió el doble (o más) de su propio promedio de 6 meses.
+    tipo: "negativo" | "alto";
+    lecturaAnterior: number;
+    lecturaActual: number;
     consumoActual: number;
-    promedioHistorico: number;
-    desviacionPct: number;
+    promedioHistorico: number | null;
+    // null en los negativos: un porcentaje contra el promedio no dice nada ahí
+    desviacionPct: number | null;
   }[] = [];
 
   for (const l of lecturasActuales) {
-    const historicas = historicasPorMedidor.get(l.medidorId) ?? [];
-    if (historicas.length < 2) continue;
-
-    const promedio = historicas.reduce((acc, c) => acc + c, 0) / historicas.length;
-    if (promedio <= 0) continue;
-
     const consumoActual = Number(l.consumo);
-    // Atípico = consumió el doble (o más) de su propio promedio histórico.
-    if (consumoActual < promedio * 2) continue;
-    const desviacion = (consumoActual - promedio) / promedio;
-
-    resultado.push({
+    const lecturaActual = Number(l.valorLectura);
+    const historicas = historicasPorMedidor.get(l.medidorId) ?? [];
+    const promedio = historicas.length > 0 ? historicas.reduce((acc, c) => acc + c, 0) / historicas.length : null;
+    const base = {
       medidorId: l.medidorId,
       suscriptorId: l.medidor.suscriptor!.id,
       codigo: l.medidor.suscriptor!.codigo,
       nombre: l.medidor.suscriptor!.nombre,
+      lecturaAnterior: lecturaActual - consumoActual,
+      lecturaActual,
       consumoActual,
-      promedioHistorico: Math.round(promedio * 100) / 100,
-      desviacionPct: Math.round(desviacion * 10000) / 100,
-    });
+      promedioHistorico: promedio === null ? null : Math.round(promedio * 100) / 100,
+    };
+
+    if (consumoActual < 0) {
+      resultado.push({ ...base, tipo: "negativo", desviacionPct: null });
+      continue;
+    }
+
+    if (historicas.length < 2 || promedio === null || promedio <= 0) continue;
+    // Atípico = consumió el doble (o más) de su propio promedio histórico.
+    if (consumoActual < promedio * 2) continue;
+    const desviacion = (consumoActual - promedio) / promedio;
+    resultado.push({ ...base, tipo: "alto", desviacionPct: Math.round(desviacion * 10000) / 100 });
   }
 
-  resultado.sort((a, b) => b.desviacionPct - a.desviacionPct);
+  // Primero los negativos (del más negativo al menos), después los altos por desviación.
+  resultado.sort((a, b) =>
+    a.tipo !== b.tipo ? (a.tipo === "negativo" ? -1 : 1) : a.tipo === "negativo" ? a.consumoActual - b.consumoActual : b.desviacionPct! - a.desviacionPct!
+  );
   res.json(resultado);
 });
 

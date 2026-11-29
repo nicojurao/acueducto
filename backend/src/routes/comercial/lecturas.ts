@@ -6,8 +6,37 @@ import { registrarCambioLectura } from "../../lib/historial.js";
 import { primerDiaMes } from "../../lib/periodo.js";
 import { palabrasDeBusqueda, coincideConTodas } from "../../lib/busquedaTexto.js";
 import { periodoEstaCerrado, MENSAJE_PERIODO_CERRADO } from "../../lib/periodoFacturacion.js";
+import { errorDeRangoLectura, LecturaVecina } from "../../lib/rangoLectura.js";
 
 export const lecturasRouter = Router();
+
+// Valor que llega del formulario (multipart = texto). Vacío no es 0: es "no mandó lectura".
+function valorDelFormulario(valorLectura: unknown): number {
+  return valorLectura === undefined || valorLectura === null || String(valorLectura).trim() === ""
+    ? NaN
+    : Number(valorLectura);
+}
+
+// Contra qué se compara una lectura (lib/rangoLectura.ts): la del periodo anterior o, si es la
+// primera del medidor, su lectura inicial; y la del periodo siguiente si ya existe.
+async function vecinasDeLectura(
+  medidorId: number,
+  periodo: Date,
+  lecturaInicial: unknown
+): Promise<{ anterior: LecturaVecina | null; siguiente: (LecturaVecina & { periodo: Date }) | null }> {
+  const [anterior, siguiente] = await Promise.all([
+    prisma.lectura.findFirst({ where: { medidorId, periodo: { lt: periodo } }, orderBy: { periodo: "desc" } }),
+    prisma.lectura.findFirst({ where: { medidorId, periodo: { gt: periodo } }, orderBy: { periodo: "asc" } }),
+  ]);
+  return {
+    anterior: anterior
+      ? { valor: Number(anterior.valorLectura), periodo: anterior.periodo }
+      : lecturaInicial !== null && lecturaInicial !== undefined
+      ? { valor: Number(lecturaInicial), periodo: null }
+      : null,
+    siguiente: siguiente ? { valor: Number(siguiente.valorLectura), periodo: siguiente.periodo } : null,
+  };
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -219,6 +248,11 @@ lecturasRouter.post("/", uploadLectura.single("foto"), async (req, res) => {
   const medidor = await prisma.medidor.findUnique({ where: { id: medidorId } });
   if (!medidor) return res.status(404).json({ error: "Medidor no encontrado" });
 
+  // Antes de subir la foto: una lectura menor que la anterior no se guarda (lib/rangoLectura.ts).
+  const vecinas = await vecinasDeLectura(medidorId, fecha, medidor.lecturaInicial);
+  const errorRango = errorDeRangoLectura(valorDelFormulario(valorLectura), vecinas.anterior, vecinas.siguiente);
+  if (errorRango) return res.status(400).json({ error: errorRango });
+
   const base = lecturaAnterior?.valorLectura ?? medidor.lecturaInicial ?? 0;
   const consumo = Number(valorLectura) - Number(base);
   const fotoUrl = req.file
@@ -302,6 +336,15 @@ lecturasRouter.put("/:id", uploadLectura.single("foto"), async (req, res) => {
     orderBy: { periodo: "desc" },
   });
   const medidor = await prisma.medidor.findUnique({ where: { id: lecturaExistente.medidorId } });
+
+  // Solo si cambia el número: cambiar la foto o la observación de una lectura vieja que ya quedó
+  // por debajo de la anterior (antes de existir esta regla) se sigue pudiendo.
+  if (valorDelFormulario(valorLectura) !== Number(lecturaExistente.valorLectura)) {
+    const vecinas = await vecinasDeLectura(lecturaExistente.medidorId, lecturaExistente.periodo, medidor?.lecturaInicial);
+    const errorRango = errorDeRangoLectura(valorDelFormulario(valorLectura), vecinas.anterior, vecinas.siguiente);
+    if (errorRango) return res.status(400).json({ error: errorRango });
+  }
+
   const base = lecturaAnterior?.valorLectura ?? medidor?.lecturaInicial ?? 0;
   const consumo = Number(valorLectura) - Number(base);
 

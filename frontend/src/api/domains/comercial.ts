@@ -784,9 +784,13 @@ export const dashboardApi = {
         suscriptorId: number;
         codigo: string;
         nombre: string;
+        // "negativo" = la lectura quedó por debajo de la anterior; "alto" = el doble (o más) de su promedio
+        tipo: "negativo" | "alto";
+        lecturaAnterior: number;
+        lecturaActual: number;
         consumoActual: number;
-        promedioHistorico: number;
-        desviacionPct: number;
+        promedioHistorico: number | null;
+        desviacionPct: number | null; // null en los negativos
       }[]
     >(`/api/dashboard/atipicos?periodo=${periodo}`),
   topConsumidores: (periodo: string, limit = 10, filtros?: { barrio?: number; estrato?: number }) => {

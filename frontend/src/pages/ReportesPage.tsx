@@ -428,7 +428,10 @@ export default function ReportesPage() {
           >
             <span className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-300">
               <AlertTriangle className="h-4 w-4" />
-              Ver consumos atípicos del periodo ({atipicos.length})
+              Ver consumos atípicos del periodo ({atipicos.length}
+              {atipicos.some((a) => a.tipo === "negativo") &&
+                ` · ${atipicos.filter((a) => a.tipo === "negativo").length} negativo(s)`}
+              )
             </span>
             <ChevronRight className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           </Link>
