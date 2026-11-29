@@ -635,6 +635,7 @@ export default function LecturaModal({
 
       {camaraAbierta && (
         <CamaraModal
+          guia="medidor"
           onCapturar={(file) => {
             setFoto(file);
             setFotoDesdeCamara(true);

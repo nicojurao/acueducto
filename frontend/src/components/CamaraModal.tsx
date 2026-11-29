@@ -1,16 +1,58 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Camera, RotateCcw, Check, Zap, ZapOff } from "lucide-react";
+import { X, Camera, RotateCcw, RotateCw, Check, Zap, ZapOff, ArrowUp, ScanLine, Loader2 } from "lucide-react";
 import { comprimirImagen } from "../lib/comprimirImagen";
+import { rotarImagen, siguienteGiro } from "../lib/rotarImagen";
+
+// Silueta de un medidor encima de la cámara (foto de la lectura): carátula redonda y la ventanita de
+// los números, con «Arriba» marcado, para que el lector gire el celular hasta que los números queden
+// derechos (muchas fotos llegaban de lado o al revés). Es solo una ayuda: la foto se guarda completa,
+// sin recortar. Todos los medidores del acueducto son redondos con la ventana de números horizontal.
+function GuiaMedidor() {
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+      <div
+        className="relative aspect-square rounded-full border-[3px] border-dashed border-white/90"
+        style={{ width: "min(78vw, 56vh)", boxShadow: "0 0 0 9999px rgba(0, 0, 0, 0.35)" }}
+      >
+        <div className="absolute left-1/2 top-[26%] h-[17%] w-[62%] -translate-x-1/2 rounded-md border-[3px] border-amber-300" />
+        <span className="absolute left-1/2 top-[15%] -translate-x-1/2 whitespace-nowrap text-xs font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+          Números aquí, derechos
+        </span>
+        <span className="absolute bottom-[10%] left-1/2 flex -translate-x-1/2 flex-col items-center text-xs font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+          <ArrowUp className="h-5 w-5" />
+          Arriba
+        </span>
+      </div>
+      <p className="absolute bottom-3 left-1/2 w-[92%] max-w-sm -translate-x-1/2 rounded-lg bg-black/60 px-3 py-1.5 text-center text-xs text-white">
+        Gira el celular hasta que los números del medidor queden derechos dentro del recuadro amarillo.
+      </p>
+    </div>
+  );
+}
 
 // Cámara integrada en la página (getUserMedia) en vez de abrir la app nativa de Cámara.
 // Evita que el navegador quede en segundo plano al capturar: en varios celulares (Xiaomi/MIUI
 // en particular) el sistema mata la pestaña por ahorro de batería mientras la app de Cámara
 // está al frente, y al volver se pierde la lectura que se estaba capturando.
-export default function CamaraModal({ onCapturar, onCancelar }: { onCapturar: (file: File) => void; onCancelar: () => void }) {
+// guia="medidor" dibuja la silueta del medidor (solo para la foto de la lectura).
+export default function CamaraModal({
+  onCapturar,
+  onCancelar,
+  guia,
+}: {
+  onCapturar: (file: File) => void;
+  onCancelar: () => void;
+  guia?: "medidor";
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [foto, setFoto] = useState<{ blob: Blob; url: string } | null>(null);
+  // Foto tal como salió de la cámara: «Girar» siempre parte de esta (ver lib/rotarImagen.ts).
+  const [original, setOriginal] = useState<Blob | null>(null);
+  const [giro, setGiro] = useState(0);
+  const [girando, setGirando] = useState(false);
+  const [guiaVisible, setGuiaVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // El flash (linterna trasera) solo está disponible en algunos navegadores/dispositivos
   // (Chrome/Android sí, Safari/iOS no lo expone a la web) — el botón solo aparece si el
@@ -79,8 +121,7 @@ export default function CamaraModal({ onCapturar, onCancelar }: { onCapturar: (f
         const blob: Blob = await imageCapture.takePhoto();
         // La foto fija del sensor puede venir en varios MB (resolución completa, sin comprimir
         // de más); se recomprime en el navegador antes de mostrarla/subirla.
-        const comprimida = await comprimirImagen(blob);
-        setFoto({ blob: comprimida, url: URL.createObjectURL(comprimida) });
+        mostrarCapturada(await comprimirImagen(blob));
         return;
       } catch {
         // sigue con el respaldo de canvas
@@ -97,17 +138,40 @@ export default function CamaraModal({ onCapturar, onCancelar }: { onCapturar: (f
     canvas.toBlob(
       async (blob) => {
         if (!blob) return;
-        const comprimida = await comprimirImagen(blob);
-        setFoto({ blob: comprimida, url: URL.createObjectURL(comprimida) });
+        mostrarCapturada(await comprimirImagen(blob));
       },
       "image/jpeg",
       0.92
     );
   }
 
+  function mostrarCapturada(blob: Blob) {
+    setOriginal(blob);
+    setGiro(0);
+    setFoto({ blob, url: URL.createObjectURL(blob) });
+  }
+
+  async function girar() {
+    if (!original || girando) return;
+    const nuevo = siguienteGiro(giro);
+    setGirando(true);
+    try {
+      const girada = await rotarImagen(original, nuevo);
+      if (foto) URL.revokeObjectURL(foto.url);
+      setFoto({ blob: girada, url: URL.createObjectURL(girada) });
+      setGiro(nuevo);
+    } catch {
+      // el navegador no pudo girarla: se deja como estaba
+    } finally {
+      setGirando(false);
+    }
+  }
+
   function reintentar() {
     if (foto) URL.revokeObjectURL(foto.url);
     setFoto(null);
+    setOriginal(null);
+    setGiro(0);
   }
 
   function usarFoto() {
@@ -127,6 +191,18 @@ export default function CamaraModal({ onCapturar, onCancelar }: { onCapturar: (f
       <div className="flex shrink-0 items-center justify-between px-4 py-3">
         <span className="text-sm font-medium text-white">Foto del medidor</span>
         <div className="flex items-center gap-1">
+          {guia === "medidor" && !foto && !error && (
+            <button
+              onClick={() => setGuiaVisible((v) => !v)}
+              title={guiaVisible ? "Ocultar la guía" : "Mostrar la guía"}
+              className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium hover:bg-white/10 ${
+                guiaVisible ? "text-amber-300" : "text-white"
+              }`}
+            >
+              <ScanLine className="h-5 w-5" />
+              Guía
+            </button>
+          )}
           {torchDisponible && !foto && (
             <button
               onClick={toggleTorch}
@@ -150,6 +226,7 @@ export default function CamaraModal({ onCapturar, onCancelar }: { onCapturar: (f
         ) : (
           <video ref={videoRef} autoPlay playsInline muted className="max-h-full max-w-full object-contain" />
         )}
+        {guia === "medidor" && guiaVisible && !foto && !error && <GuiaMedidor />}
       </div>
 
       <div className="flex shrink-0 items-center justify-center gap-6 px-4 py-6">
@@ -165,7 +242,19 @@ export default function CamaraModal({ onCapturar, onCancelar }: { onCapturar: (f
               Repetir
             </button>
             <button
+              onClick={girar}
+              disabled={girando}
+              title="Girar la foto 90° (si quedó de lado o al revés)"
+              className="flex flex-col items-center gap-1 text-xs font-medium text-white disabled:opacity-60"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40">
+                {girando ? <Loader2 className="h-5 w-5 animate-spin" /> : <RotateCw className="h-5 w-5" />}
+              </span>
+              Girar
+            </button>
+            <button
               onClick={usarFoto}
+              disabled={girando}
               className="flex flex-col items-center gap-1 text-xs font-medium text-white"
             >
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500">

@@ -7,6 +7,8 @@ Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la a
 
 - **Lecturas:** ya no se puede guardar una lectura menor que la del periodo anterior (o, si es la primera, menor que la lectura inicial del medidor): el consumo saldría negativo, y casi siempre es un número mal digitado o la lectura de otro medidor. La pantalla de captura lo avisa apenas se escribe el número (también sin conexión) y no deja guardar; el servidor también lo rechaza. Si el medidor de verdad marca menos (lo cambiaron o gira al revés), se registra «No se tomó lectura este mes» con el motivo. Al capturar un mes atrasado, tampoco puede pasar la lectura del mes siguiente ya registrada. Corregir solo la foto o la observación de una lectura vieja que ya había quedado por debajo se sigue pudiendo.
 - **Consumos atípicos:** ahora también salen los de consumo negativo (la lectura quedó por debajo de la anterior), primero en la lista, con la lectura anterior y la actual para ver el error. Filtro «Consumo negativo» / «Consumo alto». Los consumos negativos del histórico ya no bajan el promedio con el que se calcula si un consumo es alto. En Reportes, el enlace a los atípicos dice cuántos son negativos.
+- **Foto de la lectura derecha:** la cámara muestra encima la silueta de un medidor (carátula redonda y recuadro amarillo para los números, con «Arriba» marcado) para girar el celular hasta que los números queden derechos. Es solo una guía: la foto se guarda completa. El botón «Guía» la oculta.
+- **Botón «Girar»** al revisar la foto (en todas las cámaras de la app): cada toque la gira 90°, para cuando el medidor está en una caja donde no se puede tomar derecho. Siempre se gira desde la foto original, sin perder calidad.
 
 ## 1.5.3 — 2026-11-27
 
