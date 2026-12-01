@@ -3,6 +3,10 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.6.1 — 2026-12-01
+
+- **Documentos SGC visible para el administrador en una instalación nueva:** el rol admin no traía los permisos «Documentos SGC» y «Documentos SGC (avanzado)» (ni «Estado de facturación» de suscriptores), así que el módulo no aparecía en el menú. En ACBUM no se notaba porque se habían asignado a mano desde Roles; ahora el admin los recibe en cualquier instalación. Una prueba revisa que cada permiso nuevo quede asignado.
+
 ## 1.6.0 — 2026-12-01
 
 Fluvi listo para instalarse en otro acueducto que empieza de cero (ver ONBOARDING.md).
