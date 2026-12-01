@@ -298,8 +298,7 @@ Frontend (`frontend/`): `npm run dev`, `npm run build`, `npm run test`.
 
 ## Convenciones del proyecto
 
-- **Color de marca:** `#00487f` (paleta `brand-*` de Tailwind). No usar `cyan-*`.
-- **Logo:** `logo-acbum.png` (en `frontend/public/` y `backend/src/assets/`). PDFs usan el helper `pdfBranding.ts`; Excel usa `excelBranding.ts`.
+- **Color de marca y logo:** salen de la empresa configurada (asistente inicial o Panel de administración → Empresa), nunca fijos en el código: un mismo build sirve a cualquier acueducto. En el frontend, paleta `brand-*` de Tailwind (variables CSS que se recalculan del color de la empresa; no usar `cyan-*`) y `urlLogoEmpresa()`. En el backend, `lib/marcaEmpresa.ts`: los PDF usan `pdfBranding.ts` (`COLOR_PDF`, `encabezadoPdf`), los Excel `excelBranding.ts` (`colorMarcaArgb()`), y los íconos de la app (favicon, manifest) se sirven en `/api/publico/empresa/icono/:tamano`. `#00487f` (el azul de ACBUM) es solo el valor por defecto mientras no haya empresa configurada.
 - **Fotos:** comprimir siempre en el navegador con `comprimirFoto`/`comprimirFotos` antes de subir. Nunca usar `<input capture="environment">`; usar `CamaraModal` + input de galería.
 - **Descargas protegidas:** usar `descargarArchivo(...)` (un `<a href>` no manda el token).
 - **Campos denormalizados:** si un campo es copia de texto de un catálogo, la edición del catálogo debe cascadear el cambio (`updateMany`).

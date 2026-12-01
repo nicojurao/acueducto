@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FileEdit, MessageSquareWarning, ThumbsUp, Search, Droplets, ArrowRight, FileSearch, Ticket, Mail } from "lucide-react";
+import { useEmpresa } from "../lib/empresaRuntime";
 
 const OPCIONES = [
   {
@@ -43,6 +44,8 @@ const PASOS = [
 
 export default function PqrsBienvenida() {
   const navigate = useNavigate();
+  // El nombre de la entidad sale de la empresa configurada (antes decía ACBUM fijo en el código).
+  const empresa = useEmpresa();
   const [q, setQ] = useState("");
 
   function consultar(e: React.FormEvent) {
@@ -62,8 +65,8 @@ export default function PqrsBienvenida() {
             ¿En qué podemos ayudarte?
           </h1>
           <p className="mx-auto mb-8 max-w-md text-center text-sm text-slate-600 dark:text-slate-400 lg:mx-0 lg:text-left">
-            Este es el canal de Peticiones, Quejas, Reclamos y Sugerencias del Acueducto Comunitario Barrios Unidos
-            de Mocoa.
+            Este es el canal de Peticiones, Quejas, Reclamos y Sugerencias
+            {empresa.nombre ? ` de ${empresa.nombre}` : " del acueducto"}.
           </p>
 
           <form onSubmit={consultar} className="mx-auto mb-2 max-w-lg lg:mx-0">

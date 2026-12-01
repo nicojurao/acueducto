@@ -1,7 +1,7 @@
 import { Router } from "express";
 import ExcelJS from "exceljs";
 import { prisma } from "../../lib/prisma.js";
-import { COLOR_MARCA_ARGB, enviarExcel } from "../../lib/excelBranding.js";
+import { colorMarcaArgb, enviarExcel } from "../../lib/excelBranding.js";
 import { fechaArchivoColombia } from "../../lib/fechaColombia.js";
 
 export const auditoriaRouter = Router();
@@ -22,7 +22,7 @@ function hojaConEstilo(wb: ExcelJS.Workbook, nombre: string, columnas: { titulo:
   const fila = ws.addRow(columnas.map((c) => c.titulo));
   fila.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLOR_MARCA_ARGB } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colorMarcaArgb() } };
     cell.alignment = { vertical: "middle" };
   });
   fila.height = 18;

@@ -3,6 +3,16 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.6.0 — 2026-12-01
+
+Fluvi listo para instalarse en otro acueducto que empieza de cero (ver ONBOARDING.md).
+
+- **Nuevo suscriptor con un formulario** (Suscriptores → «Nuevo suscriptor», permiso Suscriptores avanzado). Antes solo se podían crear con el Excel o desde Integrasoft. Se llenan el titular y el predio: NUID (propone el siguiente consecutivo), dirección, barrio, estrato, ruta, servicios (acueducto / alcantarillado) y Número Predial Nacional. Al escribir el documento del titular, si esa persona ya está registrada (porque tiene otro predio) se toma esa en vez de crear una repetida; la cédula se reconoce con o sin puntos. El predio entra «Sin medidor» y al crearlo se abre su ficha. Queda en el Historial de cambios quién lo creó.
+- **Agregar predio desde el tercero:** en la ficha de un tercero (pestaña Terceros), «Agregar predio» abre el mismo formulario con el titular ya puesto.
+- **PDF y Excel con la marca de cada acueducto:** el encabezado de los PDF (logo y color) y el de los Excel salen de la empresa configurada (Panel de administración → Empresa), ya no del logo y el azul de ACBUM fijos en el código. En ACBUM se ven igual que antes (es el mismo logo).
+- **Íconos de la app con el logo de la empresa:** el ícono de la pestaña del navegador y el de la app instalada en el celular se hacen con el logo configurado (sin logo, una gota en el color de la empresa). El color de la barra del celular también sigue el de la empresa.
+- **Sin textos de ACBUM fijos:** la página pública de PQRS y la lista de PQRS usan el nombre y el dominio de la empresa configurada. Una base de datos nueva ya no trae los puntos de muestreo de Mocoa ni los encabezados de correo de PQRS con el nombre de ACBUM (la de ACBUM no cambia).
+
 ## 1.5.5 — 2026-11-29
 
 - **Aviso de versión nueva al instante:** sale apenas el navegador detecta la versión nueva (unos 10 s después de publicarla), con «Descargándola…» mientras baja; la cuenta regresiva empieza cuando queda lista. Antes el aviso no aparecía hasta terminar la descarga: con internet lento de celular, más de un minuto sin ver nada.

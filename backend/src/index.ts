@@ -67,6 +67,7 @@ import { iniciarCronSnapshotAlmacenamiento } from "./lib/snapshotAlmacenamiento.
 import { iniciarCronSnapshotPeriodo } from "./lib/snapshotPeriodo.js";
 import { iniciarCronIntegra } from "./lib/integra/sincronizacion.js";
 import { iniciarColaCorreos } from "./lib/colaCorreos.js";
+import { refrescarMarca } from "./lib/marcaEmpresa.js";
 import { integraRouter } from "./routes/administracion/integra.js";
 
 // Dominios desde los que se permite llamar a la API por CORS. Las llamadas normales de la app
@@ -273,3 +274,5 @@ iniciarCronSnapshotAlmacenamiento(logger);
 iniciarCronSnapshotPeriodo(logger);
 iniciarCronIntegra(logger);
 iniciarColaCorreos(logger);
+// Logo y color de la empresa en memoria para los PDF (que se dibujan de forma síncrona).
+refrescarMarca().catch((err) => logger.error({ err }, "No se pudo cargar la marca de la empresa"));

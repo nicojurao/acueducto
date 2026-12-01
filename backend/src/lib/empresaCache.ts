@@ -45,6 +45,15 @@ export async function obtenerEmpresa(): Promise<Empresa> {
   return cache;
 }
 
+// Quien guarda algo derivado de la empresa (la marca para PDF e íconos, ver marcaEmpresa.ts) se
+// entera aquí de que cambió, para recalcularlo.
+const oyentes = new Set<() => void>();
+
+export function alCambiarEmpresa(fn: () => void): void {
+  oyentes.add(fn);
+}
+
 export function invalidarEmpresaCache(): void {
   cache = null;
+  for (const fn of oyentes) fn();
 }

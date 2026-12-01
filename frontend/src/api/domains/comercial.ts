@@ -274,6 +274,26 @@ export interface Tercero {
   suscriptores?: { id: number; codigo: string; nombre: string; ruta: string | null; estadoFacturacion?: string }[];
 }
 
+// Lo que manda el formulario «Nuevo suscriptor» (POST /api/suscriptores). El titular va como
+// terceroId (uno ya registrado) o con sus datos: si el documento ya existe se toma ese tercero, si
+// no se crea uno nuevo.
+export interface NuevoSuscriptorDatos {
+  codigo: string;
+  terceroId?: number | null;
+  tipoDocumento?: Tercero["tipoDocumento"];
+  numeroDocumento?: string | null;
+  nombre?: string;
+  telefono?: string | null;
+  email?: string | null;
+  direccion?: string | null;
+  barrioId?: number | null;
+  estratoId?: number | null;
+  ruta?: string | null;
+  tieneAcueducto: boolean;
+  tieneAlcantarillado: boolean;
+  numeroPredialNacional?: string | null;
+}
+
 export const tercerosApi = {
   listPaginado: (page: number, limit: number, filtros?: { q?: string; pendientes?: boolean }) => {
     const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
@@ -326,6 +346,10 @@ export const suscriptoresApi = {
   },
   barrios: () => request<{ id: number; nombre: string }[]>("/api/suscriptores/barrios"),
   get: (id: number) => request<Suscriptor>(`/api/suscriptores/${id}`),
+  // Formulario «Nuevo suscriptor»: el NUID sugerido y el alta (con su titular, nuevo o ya registrado).
+  siguienteCodigo: () => request<{ codigo: string }>("/api/suscriptores/siguiente-codigo"),
+  create: (data: NuevoSuscriptorDatos) =>
+    request<Suscriptor>("/api/suscriptores", { method: "POST", body: JSON.stringify(data) }),
   update: (id: number, data: Partial<Suscriptor>) =>
     request<Suscriptor>(`/api/suscriptores/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   actualizarEstadoFacturacion: (id: number, estadoFacturacion: Suscriptor["estadoFacturacion"]) =>

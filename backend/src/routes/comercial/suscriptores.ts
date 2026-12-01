@@ -7,6 +7,7 @@ import { registrarCambios, camposSuscriptor } from "../../lib/historial.js";
 import { leerLibroDesdeBuffer, hojaAFilas } from "../../lib/xlsxCompat.js";
 import { palabrasDeBusqueda } from "../../lib/busquedaTexto.js";
 import { idsSuscriptoresPorPalabras } from "../../lib/busquedaSuscriptores.js";
+import { validarNuevoSuscriptor } from "../../lib/nuevoSuscriptor.js";
 
 export const suscriptoresRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -173,6 +174,15 @@ suscriptoresRouter.get("/barrios", async (_req, res) => {
   res.json(barrios.map((b) => ({ id: b.id, nombre: b.nombre })));
 });
 
+// NUID que propone el formulario de «Nuevo suscriptor»: el NUID numérico más alto + 1 (los que
+// tienen letras no cuentan). En una base vacía, 1. Es solo una sugerencia: se puede cambiar, y si
+// otro lo toma primero el POST responde que ya existe.
+suscriptoresRouter.get("/siguiente-codigo", soloAvanzado, async (_req, res) => {
+  const [fila] = await prisma.$queryRaw<{ maximo: bigint | null }[]>`
+    SELECT MAX(codigo::bigint) AS maximo FROM "Suscriptor" WHERE codigo ~ '^[0-9]{1,15}$'`;
+  res.json({ codigo: String(fila?.maximo != null ? Number(fila.maximo) + 1 : 1) });
+});
+
 // Puntos para el Mapa de predios: SOLO lo que se pinta en el marcador/popup (id, NUID, nombre,
 // coordenadas) — nada de barrio/estrato/relaciones. El listado completo (GET /) hidrata cada
 // suscriptor con todas sus columnas y encima incluye barrioCat/estratoCat, lo que para las 4000+
@@ -333,6 +343,88 @@ suscriptoresRouter.put("/:id/estado-facturacion", puedeEditarEstadoFacturacion, 
   res.json(suscriptor);
 });
 
+// Alta de un suscriptor (predio) desde el formulario «Nuevo suscriptor». Antes solo se podían crear
+// por el import de Excel o desde Integrasoft; un acueducto que empieza de cero los registra uno a uno.
+// El titular es un Tercero: el elegido (terceroId), el que ya tiene ese documento, o uno nuevo con los
+// datos del formulario. Entra como «Sin medidor»: el medidor se le asigna después desde Medidores.
+suscriptoresRouter.post("/", soloAvanzado, async (req, res) => {
+  const validado = validarNuevoSuscriptor(req.body ?? {});
+  if ("error" in validado) return res.status(400).json({ error: validado.error });
+  const d = validado.datos;
+
+  const [existente, barrio, estrato] = await Promise.all([
+    prisma.suscriptor.findUnique({ where: { codigo: d.codigo }, select: { nombre: true } }),
+    d.barrioId ? prisma.barrio.findUnique({ where: { id: d.barrioId } }) : null,
+    d.estratoId ? prisma.estrato.findUnique({ where: { id: d.estratoId } }) : null,
+  ]);
+  if (existente) return res.status(400).json({ error: `Ya existe un suscriptor con el NUID ${d.codigo} (${existente.nombre}).` });
+  if (d.barrioId && !barrio) return res.status(400).json({ error: "El barrio elegido no existe en el catálogo." });
+  if (d.estratoId && !estrato) return res.status(400).json({ error: "El estrato elegido no existe en el catálogo." });
+
+  let tercero = null;
+  if (d.terceroId) {
+    tercero = await prisma.tercero.findUnique({ where: { id: d.terceroId } });
+    if (!tercero) return res.status(400).json({ error: "El titular elegido ya no existe." });
+  } else if (d.numeroDocumento) {
+    tercero = await prisma.tercero.findUnique({ where: { numeroDocumento: d.numeroDocumento } });
+  }
+  // Con un titular ya registrado, el predio queda con SU nombre (el del tercero), no con lo escrito.
+  const nombre = tercero?.nombre ?? d.nombre;
+  if (!nombre) return res.status(400).json({ error: "Falta el nombre del titular." });
+
+  try {
+    const creado = await prisma.$transaction(async (tx) => {
+      const titular =
+        tercero ??
+        (await tx.tercero.create({
+          data: {
+            tipoDocumento: d.tipoDocumento,
+            numeroDocumento: d.numeroDocumento,
+            nombre,
+            telefono: d.telefono,
+            email: d.email,
+          },
+        }));
+      return tx.suscriptor.create({
+        data: {
+          codigo: d.codigo,
+          nombre,
+          identificacion: titular.numeroDocumento,
+          terceroId: titular.id,
+          direccion: d.direccion,
+          barrioId: d.barrioId,
+          estratoId: d.estratoId,
+          ruta: d.ruta,
+          tieneAcueducto: d.tieneAcueducto,
+          tieneAlcantarillado: d.tieneAlcantarillado,
+          numeroPredialNacional: d.numeroPredialNacional,
+        },
+        include: { barrioCat: true, estratoCat: true, tercero: true },
+      });
+    });
+    // En el Historial de cambios: quién lo creó y con qué datos (cada campo «— → valor»).
+    await registrarCambios(
+      "suscriptor",
+      creado.id,
+      {},
+      { Registro: "Creado con el formulario «Nuevo suscriptor»", ...camposSuscriptor(creado) },
+      req.usuario?.id
+    );
+    res.status(201).json(creado);
+  } catch (err: any) {
+    // Dos personas creando a la vez el mismo NUID o el mismo documento: gana la primera.
+    if (err?.code === "P2002") {
+      const campos = String(err?.meta?.target ?? "");
+      return res.status(400).json({
+        error: campos.includes("numeroDocumento")
+          ? "Ya existe un tercero con ese número de documento. Vuelve a escribirlo para tomarlo como titular."
+          : `Ya existe un suscriptor con el NUID ${d.codigo}.`,
+      });
+    }
+    throw err;
+  }
+});
+
 suscriptoresRouter.put("/:id", soloAvanzado, async (req, res) => {
   const {
     nombre,
@@ -463,7 +555,7 @@ suscriptoresRouter.put("/:id", soloAvanzado, async (req, res) => {
 // Importa/actualiza suscriptores desde un Excel. La clave siempre es el NUID:
 // si el NUID ya existe se actualizan solo los campos que vengan llenos en la fila,
 // si no existe se crea un suscriptor nuevo con lo que traiga la fila.
-// Esta es la única forma de agregar suscriptores nuevos a la app (no hay alta manual).
+// Sirve para cargas masivas; uno a uno se crean con el formulario (POST /, arriba).
 
 // Valida el archivo ANTES de importarlo de verdad (no escribe nada en la base). Por ahora solo
 // chequea que el NUID venga lleno y que el BARRIO (si viene) coincida con el catálogo existente

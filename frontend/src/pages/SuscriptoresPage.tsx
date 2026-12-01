@@ -27,6 +27,7 @@ import {
   cargarEstratos,
 } from "../api/client";
 import SuscriptorDetailModal from "../components/SuscriptorDetailModal";
+import NuevoSuscriptorModal from "../components/NuevoSuscriptorModal";
 import ImportExcelModal from "../components/ImportExcelModal";
 import ListCard from "../components/ListCard";
 import { useConfirm, useErrorHandler } from "../components/ConfirmModal";
@@ -126,6 +127,7 @@ function ListadoTab() {
   const [estratos, setEstratos] = useState<Estrato[]>([]);
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [importAbierto, setImportAbierto] = useState(false);
+  const [nuevoAbierto, setNuevoAbierto] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [detalleId, setDetalleId] = useState<number | null>(null);
   const [seleccionados, setSeleccionados] = useState<Set<number>>(new Set());
@@ -259,6 +261,13 @@ function ListadoTab() {
       {puedeEditar && (
         <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
           <button
+            onClick={() => setNuevoAbierto(true)}
+            className="btn-accion flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500"
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo suscriptor
+          </button>
+          <button
             onClick={() => setImportAbierto((v) => !v)}
             className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
@@ -280,7 +289,7 @@ function ListadoTab() {
       {importAbierto && (
         <ImportExcelModal
           titulo="Importar suscriptores desde Excel"
-          descripcion="Esta es la única forma de agregar suscriptores nuevos. La clave es siempre el NUID: si ya existe, se actualizan los campos que vengan llenos en la fila; si no existe, se crea. Cada fila con IDENTIFICACION también se asocia a un Tercero: si ya hay uno con esa cédula/NIT se enlaza (dos NUID de la misma persona quedan bajo el mismo Tercero), si no existe se crea uno nuevo — pero si el suscriptor ya tenía un Tercero asignado, ese vínculo no se toca. Antes de importar, el archivo se valida (barrios y estratos contra el catálogo, NUID repetido, etc.)."
+          descripcion="Para cargar muchos suscriptores de una vez (uno a uno, usa «Nuevo suscriptor»). La clave es siempre el NUID: si ya existe, se actualizan los campos que vengan llenos en la fila; si no existe, se crea. Cada fila con IDENTIFICACION también se asocia a un Tercero: si ya hay uno con esa cédula/NIT se enlaza (dos NUID de la misma persona quedan bajo el mismo Tercero), si no existe se crea uno nuevo — pero si el suscriptor ya tenía un Tercero asignado, ese vínculo no se toca. Antes de importar, el archivo se valida (barrios y estratos contra el catálogo, NUID repetido, etc.)."
           nombreReporte="suscriptores_con_observaciones.xlsx"
           onExportarPlantilla={() => api.suscriptores.export()}
           onValidar={(file) => api.suscriptores.validarImport(file)}
@@ -550,6 +559,18 @@ function ListadoTab() {
         </>
       )}
 
+      {nuevoAbierto && (
+        <NuevoSuscriptorModal
+          onCerrar={() => setNuevoAbierto(false)}
+          onCreado={(s) => {
+            // Se abre de una vez la ficha del predio recién creado (para asignarle medidor, ubicarlo, etc.).
+            setNuevoAbierto(false);
+            setDetalleId(s.id);
+            cargar();
+          }}
+        />
+      )}
+
       {detalleId !== null && (
         <SuscriptorDetailModal
           suscriptorId={detalleId}
@@ -734,6 +755,7 @@ function TercerosTab() {
             setCreando(false);
             await cargarTerceros();
           }}
+          onPredioCreado={() => void cargarTerceros()}
         />
       )}
     </div>
@@ -745,13 +767,17 @@ function TerceroModal({
   puedeEditar,
   onClose,
   onGuardado,
+  onPredioCreado,
 }: {
   tercero: Tercero | null;
   puedeEditar: boolean;
   onClose: () => void;
   onGuardado: () => void;
+  onPredioCreado?: () => void;
 }) {
   const [guardando, setGuardando] = useState(false);
+  const [predios, setPredios] = useState(tercero?.suscriptores ?? []);
+  const [agregandoPredio, setAgregandoPredio] = useState(false);
   const { error, run } = useErrorHandler();
   const [form, setForm] = useState(() => ({
     tipoDocumento: tercero?.tipoDocumento ?? "CC",
@@ -868,22 +894,52 @@ function TerceroModal({
           </label>
         </div>
 
-        {tercero?.suscriptores && tercero.suscriptores.length > 0 && (
+        {tercero && (predios.length > 0 || puedeEditar) && (
           <div className="mt-4">
-            <div className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
-              Suscriptores (predios) de este tercero
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Suscriptores (predios) de este tercero</span>
+              {puedeEditar && (
+                <button
+                  onClick={() => setAgregandoPredio(true)}
+                  className="flex shrink-0 items-center gap-1 text-xs font-medium text-brand-600 hover:underline dark:text-brand-400"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Agregar predio
+                </button>
+              )}
             </div>
-            <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-800">
-              {tercero.suscriptores.map((s) => (
-                <div key={s.id} className="flex items-center justify-between px-3 py-1.5">
-                  <span>
-                    {s.codigo} · {s.nombre}
-                  </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">Ruta {s.ruta ?? "—"}</span>
-                </div>
-              ))}
-            </div>
+            {predios.length > 0 ? (
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-800">
+                {predios.map((s) => (
+                  <div key={s.id} className="flex items-center justify-between px-3 py-1.5">
+                    <span>
+                      {s.codigo} · {s.nombre}
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">Ruta {s.ruta ?? "—"}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400">Todavía no tiene predios.</p>
+            )}
           </div>
+        )}
+
+        {agregandoPredio && tercero && (
+          <NuevoSuscriptorModal
+            titular={tercero}
+            onCerrar={() => setAgregandoPredio(false)}
+            onCreado={async () => {
+              setAgregandoPredio(false);
+              onPredioCreado?.();
+              try {
+                const actualizado = await api.terceros.get(tercero.id);
+                setPredios(actualizado.suscriptores ?? []);
+              } catch {
+                // la lista de afuera ya se recargó; esta se verá al reabrir el tercero
+              }
+            }}
+          />
         )}
 
         {puedeEditar && (

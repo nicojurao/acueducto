@@ -46,9 +46,11 @@ export default defineConfig({
         theme_color: "#00487f",
         background_color: "#0f172a",
         display: "standalone",
+        // Los hace el backend con el logo de la empresa configurada, así cada acueducto ve el suyo al
+        // instalar la app (antes eran archivos fijos con el logo de ACBUM).
         icons: [
-          { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "/api/publico/empresa/icono/192", sizes: "192x192", type: "image/png" },
+          { src: "/api/publico/empresa/icono/512", sizes: "512x512", type: "image/png" },
         ],
       },
       workbox: {
@@ -65,6 +67,18 @@ export default defineConfig({
             options: {
               cacheName: "logo-empresa",
               expiration: { maxEntries: 5 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          // Íconos de la app (favicon y los del manifest): su URL no cambia cuando cambia el logo, así
+          // que no sirve CacheFirst (se quedaría con el viejo para siempre). Sin conexión se usa el
+          // guardado; con conexión también, pero se actualiza por detrás para la próxima vez.
+          {
+            urlPattern: /\/api\/publico\/empresa\/icono\//,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "iconos-app",
+              expiration: { maxEntries: 8 },
               cacheableResponse: { statuses: [200] },
             },
           },

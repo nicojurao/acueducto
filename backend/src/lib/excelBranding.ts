@@ -1,7 +1,10 @@
 import ExcelJS from "exceljs";
-import { COLOR_MARCA } from "./pdfBranding.js";
+import { hexAArgb, marcaActual } from "./marcaEmpresa.js";
 
-export const COLOR_MARCA_ARGB = `FF${COLOR_MARCA.replace("#", "").toUpperCase()}`;
+// Color de marca de la empresa configurada, en el formato ARGB de ExcelJS (ver lib/marcaEmpresa.ts).
+export function colorMarcaArgb(): string {
+  return hexAArgb(marcaActual().color);
+}
 
 // colorFondo: color ARGB (ej. "FFDCEEFB") para pintar toda la columna (encabezado y datos) —
 // útil para resaltar un grupo de columnas relacionadas, ej. las de LECTURA en el informe ancho.
@@ -30,7 +33,7 @@ export function agregarHojaInforme(
   ws.mergeCells(filaTitulo.number, 1, filaTitulo.number, columnas.length);
   filaTitulo.height = 24;
   filaTitulo.getCell(1).font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
-  filaTitulo.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLOR_MARCA_ARGB } };
+  filaTitulo.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: colorMarcaArgb() } };
   filaTitulo.getCell(1).alignment = { vertical: "middle" };
 
   const filaSubtitulo = ws.addRow([subtitulo]);
@@ -49,7 +52,7 @@ export function agregarHojaInforme(
   return ws;
 }
 
-// Excel de un "informe" (solo lectura): banda de título en el azul de marca, subtítulo,
+// Excel de un "informe" (solo lectura): banda de título en el color de marca, subtítulo,
 // encabezado de columnas sombreado y filas alternadas — misma plantilla visual que los PDF
 // institucionales. Úsalo para reportes que la gente solo consulta/imprime (lecturas, inventario),
 // NUNCA para archivos que luego se vuelven a subir (ver crearPlantillaImportExport).
@@ -90,7 +93,7 @@ export async function crearPlantillaImportExport(
 function colorearFilaEncabezado(fila: ExcelJS.Row) {
   fila.eachCell((cell) => {
     cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLOR_MARCA_ARGB } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colorMarcaArgb() } };
     cell.alignment = { vertical: "middle" };
   });
   fila.height = 18;

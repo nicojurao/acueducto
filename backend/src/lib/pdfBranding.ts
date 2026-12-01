@@ -1,18 +1,17 @@
-import { fileURLToPath } from "node:url";
-import path from "node:path";
-import fs from "node:fs";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const LOGO_PATH = path.join(__dirname, "../assets/logo-acbum.png");
-
-export const COLOR_MARCA = "#00487f";
+import { marcaActual } from "./marcaEmpresa.js";
 
 // Paleta y helpers de layout compartidos por todos los PDF con "cara" (actas, aforos): mismo
-// azul corporativo, tarjetas con borde en vez de texto suelto, tabla real con encabezado
+// color de marca, tarjetas con borde en vez de texto suelto, tabla real con encabezado
 // sombreado. Centralizado acá para que un reporte nuevo no tenga que reinventar el estilo.
+// `cian` y `cianClaro` (nombres de cuando la marca era cian) salen del color de la empresa
+// configurada, no de un valor fijo: ver lib/marcaEmpresa.ts.
 export const COLOR_PDF = {
-  cian: COLOR_MARCA,
-  cianClaro: "#eef5fb",
+  get cian() {
+    return marcaActual().color;
+  },
+  get cianClaro() {
+    return marcaActual().colorClaro;
+  },
   texto: "#0f172a",
   muted: "#64748b",
   borde: "#cbd5e1",
@@ -79,7 +78,7 @@ export function tablaPdf(doc: PDFKit.PDFDocument, columnas: ColumnaPdf[], filas:
   const anchoTotal = columnas.reduce((a, c) => a + c.ancho, 0);
 
   function dibujarEncabezado(y: number) {
-    doc.rect(x, y, anchoTotal, ALTO_FILA_MIN).fill(COLOR_MARCA);
+    doc.rect(x, y, anchoTotal, ALTO_FILA_MIN).fill(COLOR_PDF.cian);
     let cx = x;
     doc.font("Helvetica-Bold").fontSize(8).fillColor("#fff");
     for (const col of columnas) {
@@ -127,10 +126,13 @@ export function encabezadoPdf(
 ) {
   const anchoPagina = doc.page.width;
   const alto = 70;
-  doc.rect(0, 0, anchoPagina, alto).fill(COLOR_MARCA);
+  const marca = marcaActual();
+  doc.rect(0, 0, anchoPagina, alto).fill(marca.color);
 
-  if (fs.existsSync(LOGO_PATH)) {
-    doc.image(LOGO_PATH, 40, 11, { fit: [48, 48] });
+  // Sin logo configurado, el título conserva su lugar (no se corre a la izquierda): así todos los
+  // PDF de una entidad quedan iguales antes y después de subir el logo.
+  if (marca.logoPng) {
+    doc.image(marca.logoPng, 40, 11, { fit: [48, 48] });
   }
 
   let anchoTitulo = anchoPagina - 140;
@@ -138,7 +140,7 @@ export function encabezadoPdf(
     const anchoDerecha = 200;
     const xDerecha = anchoPagina - 40 - anchoDerecha;
     doc
-      .fillColor("#dbeafe")
+      .fillColor(marca.colorSobreMarca)
       .font("Helvetica")
       .fontSize(7.5)
       .text(derecha.etiqueta.toUpperCase(), xDerecha, 17, { width: anchoDerecha, align: "right", characterSpacing: 0.5, lineBreak: false });
@@ -147,7 +149,7 @@ export function encabezadoPdf(
   }
 
   doc.fillColor("#fff").font("Helvetica-Bold").fontSize(15).text(titulo, 100, 18, { width: anchoTitulo });
-  doc.font("Helvetica").fontSize(8).fillColor("#dbeafe").text(subtitulo, 100, 38, { width: anchoTitulo });
+  doc.font("Helvetica").fontSize(8).fillColor(marca.colorSobreMarca).text(subtitulo, 100, 38, { width: anchoTitulo });
   doc.fillColor("#0f172a").font("Helvetica");
   doc.y = alto + 20;
 }

@@ -76,4 +76,16 @@ export function aplicarColorMarca(colorBase: string): void {
     const rgb = hslATripletaRgb(h, s, LUMINOSIDAD_POR_ESCALON[escalon]);
     document.documentElement.style.setProperty(`--brand-${escalon}`, rgb);
   }
+  // Color de la barra del navegador en el celular y de la app instalada. El manifest (vite.config.ts)
+  // trae uno fijo, el azul de ACBUM; esta etiqueta manda sobre él mientras la app está abierta, así
+  // que cada acueducto ve el suyo.
+  if (/^#[0-9a-f]{6}$/i.test(colorBase)) {
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = colorBase;
+  }
 }

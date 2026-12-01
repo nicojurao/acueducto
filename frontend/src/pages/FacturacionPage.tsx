@@ -2137,7 +2137,8 @@ function TarifaModal({
             </div>
             <p className="mt-2 text-xs text-slate-400">
               Básico 0-{form.rangoBasicoHastaM3 || "?"} m³ · Complementario hasta {form.rangoComplementarioHastaM3 || "?"} m³ ·
-              Suntuario en adelante. Para Mocoa (clima cálido) la norma define 16 / 32. El interés de mora hoy solo se
+              Suntuario en adelante. En clima cálido (menos de 1.000 m de altitud, como Mocoa) la norma define 16 / 32;
+              en clima templado o frío el básico es menor (13 u 11 m³). El interés de mora hoy solo se
               usa para reportar/calcular, no se agrega automáticamente a las facturas.
             </p>
           </div>

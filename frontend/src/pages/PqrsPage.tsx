@@ -15,6 +15,7 @@ import ParametrizacionPqrPanel from "../components/ParametrizacionPqrPanel";
 import ThOrdenable, { Orden, alternarOrden } from "../components/ThOrdenable";
 import SuscriptorDetailModal from "../components/SuscriptorDetailModal";
 import { describirPredio, prediosDePqr, puedeVerPredios } from "../lib/prediosPqr";
+import { useEmpresa } from "../lib/empresaRuntime";
 
 const TAMANOS_PAGINA = [5, 10, 25, 50, 100];
 
@@ -122,6 +123,7 @@ export default function PqrsPage() {
   // Ficha del predio abierta desde la casita de la lista.
   const [predioAbierto, setPredioAbierto] = useState<number | null>(null);
   const verPredios = puedeVerPredios(usuario?.permisos);
+  const empresa = useEmpresa();
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 300);
@@ -213,7 +215,8 @@ export default function PqrsPage() {
         )}
       </div>
       <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
-        Peticiones, quejas, reclamos y sugerencias radicadas por el público en pqrs.acbum.com.co. Primero las
+        Peticiones, quejas, reclamos y sugerencias radicadas por el público en{" "}
+        {empresa.dominioPqrs || "el sitio público de PQRS"}. Primero las
         radicadas, luego las en proceso, las resueltas y las cerradas, con la más reciente arriba en cada grupo. Haz
         clic en el título de una columna para ordenar por ella (Fecha empieza por las más recientes), y en una fila
         para ver el detalle, cambiar el estado y registrar una respuesta.

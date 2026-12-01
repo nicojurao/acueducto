@@ -2,12 +2,13 @@ import { Router } from "express";
 import { prisma } from "../../lib/prisma.js";
 import { requirePermiso } from "../../middleware/auth.js";
 import { registrarCambios, camposSuscriptor } from "../../lib/historial.js";
+import { TIPOS_DOCUMENTO as TIPOS } from "../../lib/nuevoSuscriptor.js";
 
 export const tercerosRouter = Router();
 
 const permisoEditar = requirePermiso("suscriptores_avanzado");
 
-const TIPOS_DOCUMENTO = ["CC", "NIT", "CE", "TI", "PP"];
+const TIPOS_DOCUMENTO: readonly string[] = TIPOS;
 
 tercerosRouter.get("/", async (req, res) => {
   const { q, pendientes, page, limit } = req.query;
