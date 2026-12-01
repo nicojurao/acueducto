@@ -10,3 +10,9 @@ backup/minio_espejo/
 .claude/
 *.xlsx
 graphify-out/
+# Documentos y logos institucionales de ACBUM (procedimientos SGC P-OP-*, plantilla F-SGC-003, logo):
+# se quedan en la carpeta de ACBUM pero no van en el repositorio — otro acueducto que clone Fluvi no
+# debe recibirlos.
+/*.docx
+/LOGO ACBUM.png
+/logo_acbum.png

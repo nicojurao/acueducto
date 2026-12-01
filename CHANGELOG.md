@@ -6,6 +6,7 @@ Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la a
 ## 1.6.1 — 2026-12-01
 
 - **Documentos SGC visible para el administrador en una instalación nueva:** el rol admin no traía los permisos «Documentos SGC» y «Documentos SGC (avanzado)» (ni «Estado de facturación» de suscriptores), así que el módulo no aparecía en el menú. En ACBUM no se notaba porque se habían asignado a mano desde Roles; ahora el admin los recibe en cualquier instalación. Una prueba revisa que cada permiso nuevo quede asignado.
+- **El repositorio ya no trae documentos de ACBUM:** los procedimientos SGC (P-OP-001 a P-OP-007), la plantilla F-SGC-003 y los logos de ACBUM dejaron de versionarse; quien clone Fluvi para otro acueducto ya no los recibe. En la carpeta de ACBUM siguen donde estaban.
 
 ## 1.6.0 — 2026-12-01
 
