@@ -3,6 +3,11 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.7.0 — 2026-12-11
+
+- **Nueva sección «Informes SUI»** (menú lateral, permiso nuevo «Informes SUI», que solo recibe el rol admin: los demás roles se asignan en Panel de administración → Roles). Los informes se calculan con los datos de Fluvi y se descargan en Excel. El primero es el **51 · Continuidad en la oferta del servicio de acueducto**: eliges el mes (viene el mes pasado) y muestra los suscriptores residenciales abastecidos (estratos 1 a 6), los no residenciales abastecidos (comercial y oficial) y las horas del mes en que se abasteció el servicio = horas del mes (días × 24) − las horas de las suspensiones registradas en «Suspensiones del servicio» ese mes. Debajo se ve cómo se calculó: suscriptores por estrato, horas y la lista de suspensiones del mes. Avisa si hay abastecidos sin estrato (no se cuentan), si el mes aún no termina y si las suspensiones suman más horas que el mes.
+- **Qué es «abastecido»:** predio activo, con acueducto y sin el servicio dado de baja (estado «inactivo / dañado»): el mismo criterio de los suscriptores afectados en Suspensiones del servicio, que ahora lo comparte con el informe. Los suscriptores se cuentan con el estado de hoy: Fluvi no guarda cuántos había en cada mes.
+
 ## 1.6.1 — 2026-12-01
 
 - **Documentos SGC visible para el administrador en una instalación nueva:** el rol admin no traía los permisos «Documentos SGC» y «Documentos SGC (avanzado)» (ni «Estado de facturación» de suscriptores), así que el módulo no aparecía en el menú. En ACBUM no se notaba porque se habían asignado a mano desde Roles; ahora el admin los recibe en cualquier instalación. Una prueba revisa que cada permiso nuevo quede asignado.

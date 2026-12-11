@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import { requirePermiso } from "../../middleware/auth.js";
 import { obtenerEmpresa } from "../../lib/empresaCache.js";
+import { DONDE_SUSCRIPTOR_ABASTECIDO } from "../../lib/informesSui.js";
 import { fechaArchivoColombia } from "../../lib/fechaColombia.js";
 import {
   ErrorInterrupcion,
@@ -72,7 +73,7 @@ function filtroFechas(desde?: Date, hasta?: Date): Prisma.InterrupcionServicioWh
 async function suscriptoresPorBarrio(): Promise<Map<number | null, number>> {
   const grupos = await prisma.suscriptor.groupBy({
     by: ["barrioId"],
-    where: { estadoPredio: "activo", estadoFacturacion: { not: "inactivo" }, tieneAcueducto: true },
+    where: DONDE_SUSCRIPTOR_ABASTECIDO,
     _count: { _all: true },
   });
   return new Map(grupos.map((g) => [g.barrioId, g._count._all]));

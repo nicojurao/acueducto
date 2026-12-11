@@ -23,6 +23,7 @@ import {
   Ban,
   FlaskConical,
   Siren,
+  FileBarChart,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -67,6 +68,7 @@ const entradas: Entrada[] = [
     icon: Siren,
     permiso: ["interrupciones_ver", "interrupciones_avanzado"],
   },
+  { to: "/informes-sui", label: "Informes SUI", icon: FileBarChart, permiso: "informes_sui" },
   {
     to: "/suspensiones",
     label: "Suspensión por mora",

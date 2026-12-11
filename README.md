@@ -92,6 +92,9 @@ Herramientas, equipos e insumos de la operación (distinto del inventario de med
 ### Mapa
 Predios georreferenciados con Leaflet y agrupamiento de marcadores (clustering).
 
+### Informes SUI (`/informes-sui`)
+Los informes que se reportan al SUI, calculados con los datos de Fluvi (permiso `informes_sui`, solo lectura). Cada informe es una pestaña; hoy está el **51 · Continuidad en la oferta del servicio de acueducto**: por mes, suscriptores residenciales (estratos 1 a 6) y no residenciales (los demás: comercial, oficial) abastecidos, y horas abastecidas = horas del mes − horas de las suspensiones del servicio registradas en ese mes. «Abastecidos» usa el mismo criterio que los afectados de Suspensiones del servicio (`DONDE_SUSCRIPTOR_ABASTECIDO`). Los suscriptores se cuentan con el estado de hoy (no hay historial por mes). Descarga en Excel. Lógica pura en `backend/src/lib/informesSui.ts`; para sumar otro informe, una ruta en `routes/comercial/informesSui.ts` y un componente en `frontend/src/components/informesSui/`.
+
 ### Usuarios y Roles
 - **Usuarios:** CRUD con foto de perfil, cédula, celular y fecha de nacimiento.
 - **Roles:** roles configurables con permisos por módulo (ver [Roles y permisos](#roles-y-permisos)).

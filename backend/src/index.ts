@@ -28,6 +28,7 @@ import { facturacionRouter, bufferCodigoBarras, bufferGs1Lineal, bufferGs1DataMa
 import { contabilidadRouter } from "./routes/comercial/contabilidad.js";
 import { suspensionesRouter } from "./routes/comercial/suspensiones.js";
 import { interrupcionesRouter } from "./routes/comercial/interrupciones.js";
+import { informesSuiRouter } from "./routes/comercial/informesSui.js";
 import { tercerosRouter } from "./routes/comercial/terceros.js";
 import { offlineRouter } from "./routes/comercial/offline.js";
 import { authRouter } from "./routes/auth/auth.js";
@@ -209,6 +210,7 @@ app.use("/api/facturacion", facturacionRouter);
 app.use("/api/contabilidad", requirePermiso("contabilidad_ver", "contabilidad_avanzado"), contabilidadRouter);
 app.use("/api/suspensiones", requirePermiso("suspensiones_ver", "suspensiones_avanzado"), suspensionesRouter);
 app.use("/api/interrupciones", requirePermiso("interrupciones_ver", "interrupciones_avanzado"), interrupcionesRouter);
+app.use("/api/informes-sui", requirePermiso("informes_sui"), informesSuiRouter);
 app.use("/api/integra", requirePermiso("integra_ver", "integra_avanzado"), integraRouter);
 app.use("/api/terceros", requirePermiso("suscriptores_ver", "suscriptores_avanzado", "facturacion_ver", "facturacion_avanzado"), tercerosRouter);
 app.use("/api/marcas", requirePermisoCatalogos, marcasRouter);

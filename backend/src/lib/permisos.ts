@@ -140,6 +140,11 @@ export const PERMISOS = [
     descripcion: "Registrar, editar y borrar suspensiones del servicio",
   },
   {
+    clave: "informes_sui",
+    nombre: "Informes SUI",
+    descripcion: "Ver y descargar los informes que se reportan al SUI (por ahora, la continuidad del servicio de acueducto)",
+  },
+  {
     clave: "integra_ver",
     nombre: "Integrasoft",
     descripcion: "Ver el estado de la sincronización de suscriptores con Integrasoft y su historial",
