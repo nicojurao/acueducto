@@ -23,6 +23,12 @@ function mesAnterior(): { anio: number; mes: number } {
 
 const cantidad = (n: number) => n.toLocaleString("es-CO");
 
+// «2025-07-29» -> «julio de 2025»
+const fechaMes = (dia: string) => {
+  const [anio, mes] = dia.split("-").map(Number);
+  return `${NOMBRES_MES[mes - 1].toLowerCase()} de ${anio}`;
+};
+
 const aviso = {
   ambar:
     "flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-200",
@@ -170,12 +176,32 @@ export default function InformeContinuidad() {
                 </span>
               </div>
             )}
-            {mesesAtras > 1 && d.mesTerminado && (
+            {d.fechas.sinHistorial && (
               <div className={aviso.ambar}>
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  Los suscriptores se cuentan con los datos de hoy: Fluvi no guarda cuántos había en cada mes. Para un mes que ya se
-                  reportó, estas cifras pueden no coincidir con lo que se reportó entonces. Las horas sí son las de ese mes.
+                  {d.fechas.primeraAlta ? (
+                    <>
+                      Fluvi no tiene historial de suscriptores anterior a {fechaMes(d.fechas.primeraAlta)}: los suscriptores que ya existían al
+                      cargar el sistema no traen su fecha de alta. Por eso {d.nombreMes.toLowerCase()} de {d.anio} se cuenta con esos{" "}
+                      {cantidad(d.fechas.sinFechaAlta)} suscriptores, la misma cifra de todos los meses anteriores a esa fecha.
+                    </>
+                  ) : (
+                    <>
+                      Ningún suscriptor tiene fecha de alta registrada, así que la cifra es la misma en todos los meses. Los suscriptores que
+                      se creen con «Nuevo suscriptor» quedan con su fecha de alta.
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
+            {mesesAtras > 1 && d.mesTerminado && !d.fechas.sinHistorial && (
+              <div className={aviso.ambar}>
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Un predio que se dio de baja después de {d.nombreMes.toLowerCase()} no aparece en esta cifra: Fluvi no guarda cuándo dejó de
+                  ser abastecido cada predio. Para un mes que ya se reportó, puede no coincidir exactamente con lo que se reportó entonces. Las
+                  horas sí son las de ese mes.
                 </span>
               </div>
             )}
@@ -183,7 +209,15 @@ export default function InformeContinuidad() {
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 Se cuentan los suscriptores con predio activo, con servicio de acueducto y sin el servicio dado de baja (estado «inactivo /
-                dañado»), con el estado de hoy. Es el mismo criterio de los suscriptores afectados en «Suspensiones del servicio».
+                dañado») que ya eran suscriptores al terminar el mes, según su fecha de alta. Es el mismo criterio de los suscriptores afectados
+                en «Suspensiones del servicio».
+                {d.fechas.altasDelMes > 0 && (
+                  <>
+                    {" "}
+                    En {d.nombreMes.toLowerCase()} {d.fechas.altasDelMes === 1 ? "se sumó" : "se sumaron"} {cantidad(d.fechas.altasDelMes)}{" "}
+                    suscriptor{d.fechas.altasDelMes === 1 ? "" : "es"} nuevo{d.fechas.altasDelMes === 1 ? "" : "s"}.
+                  </>
+                )}
               </span>
             </div>
           </div>

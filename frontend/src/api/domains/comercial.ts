@@ -87,6 +87,8 @@ export interface Suscriptor {
   condicionPropiedadPredioIgac?: string | null;
   numeroPredialNacional20?: string | null;
   numeroPredialNacional?: string | null;
+  // Día en que el predio se hizo suscriptor (AAAA-MM-DD…); null = ya existía al empezar a usar Fluvi.
+  fechaAlta?: string | null;
   medidores?: Medidor[];
   cotitularDe?: {
     medidor: { id: number; suscriptor: Suscriptor; cotitulares: { suscriptorId: number; suscriptor: Suscriptor }[] };

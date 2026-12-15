@@ -1051,6 +1051,12 @@ export default function SuscriptorDetailModal({
                       <div className="break-words">{suscriptor.direccionComercial}</div>
                     </div>
                   )}
+                  {suscriptor.fechaAlta && (
+                    <div className="min-w-[110px]">
+                      <div className="text-xs font-semibold uppercase text-slate-700 dark:text-slate-300">Fecha de alta</div>
+                      <div className="break-words">{fmtFecha(suscriptor.fechaAlta)}</div>
+                    </div>
+                  )}
                 </div>
               </div>
               )}

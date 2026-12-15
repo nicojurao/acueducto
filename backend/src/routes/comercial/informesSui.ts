@@ -11,10 +11,14 @@ import {
   NOMBRES_MES,
   calcularContinuidad,
   clasificarAbastecidos,
+  dondeAbastecidoAlCierre,
+  dondeAbastecidoAltaDelMes,
+  mesSinHistorial,
   mesTerminado,
   rangoDelMes,
   validarAnioMes,
 } from "../../lib/informesSui.js";
+import { diaDeFecha, fechaLegibleDia } from "../../lib/diaCalendario.js";
 
 // Informes que se reportan al SUI, calculados con los datos de Fluvi. Montado en index.ts bajo
 // /api/informes-sui con el permiso informes_sui (solo lectura). Por ahora: el 51, continuidad en la oferta
@@ -31,19 +35,25 @@ function responderError(res: Response, err: unknown): boolean {
 
 const nombreTipo = (codigo: number) => TIPOS_INTERRUPCION.find((t) => t.codigo === codigo)?.nombre ?? `Tipo ${codigo}`;
 
-// Todo lo que necesita el informe 51 de un mes. Los suscriptores se cuentan con el estado de HOY (Fluvi no
-// guarda cuántos había en cada mes); las horas salen de las suspensiones del servicio registradas en ese mes.
+// Todo lo que necesita el informe 51 de un mes. Los suscriptores son los abastecidos HOY que ya lo eran al
+// terminar el mes (por su fecha de alta, ver dondeAbastecidoAlCierre); las horas salen de las suspensiones
+// del servicio registradas en ese mes.
 async function datosContinuidad(anio: number, mes: number) {
   const { desde, hasta } = rangoDelMes(anio, mes);
-  const [suspensiones, grupos, estratos] = await Promise.all([
+  const [suspensiones, grupos, estratos, primeraAlta, sinFechaAlta, altasDelMes] = await Promise.all([
     prisma.interrupcionServicio.findMany({
       where: { fecha: { gte: desde, lte: hasta } },
       include: { barrios: { include: { barrio: { select: { nombre: true } } }, orderBy: { barrio: { nombre: "asc" } } } },
       orderBy: [{ fecha: "asc" }, { id: "asc" }],
     }),
-    prisma.suscriptor.groupBy({ by: ["estratoId"], where: DONDE_SUSCRIPTOR_ABASTECIDO, _count: { _all: true } }),
+    prisma.suscriptor.groupBy({ by: ["estratoId"], where: dondeAbastecidoAlCierre(anio, mes), _count: { _all: true } }),
     prisma.estrato.findMany({ orderBy: { id: "asc" } }),
+    // La primera alta registrada de CUALQUIER suscriptor (también de uno dado de baja después): desde ahí hay historial.
+    prisma.suscriptor.aggregate({ _min: { fechaAlta: true } }),
+    prisma.suscriptor.count({ where: { ...DONDE_SUSCRIPTOR_ABASTECIDO, fechaAlta: null } }),
+    prisma.suscriptor.count({ where: dondeAbastecidoAltaDelMes(anio, mes) }),
   ]);
+  const primera = diaDeFecha(primeraAlta._min.fechaAlta);
 
   const cantidadPorEstrato = new Map(grupos.map((g) => [g.estratoId, g._count._all]));
   const abastecidos = clasificarAbastecidos([
@@ -74,6 +84,14 @@ async function datosContinuidad(anio: number, mes: number) {
       barrios: s.barrios.map((b) => b.barrio.nombre),
     })),
     abastecidos,
+    // De dónde sale la cifra de suscriptores: quién ya existía desde la carga inicial (sin fecha de alta) y desde
+    // cuándo hay altas registradas. Antes de esa fecha no hay historial: la cifra es la de los que ya existían.
+    fechas: {
+      primeraAlta: primera,
+      sinFechaAlta,
+      altasDelMes,
+      sinHistorial: sinFechaAlta > 0 && mesSinHistorial(anio, mes, primera),
+    },
   };
 }
 
@@ -112,7 +130,7 @@ informesSuiRouter.get("/continuidad/excel", async (req, res) => {
       wb,
       "Suscriptores por estrato",
       "Suscriptores abastecidos por estrato",
-      `${subtitulo} · predio activo, con acueducto y sin el servicio dado de baja, con el estado de hoy`,
+      `${subtitulo} · predio activo, con acueducto y sin el servicio dado de baja, que ya era suscriptor al terminar el mes`,
       [
         { titulo: "Estrato", clave: "codigo", ancho: 10 },
         { titulo: "Descripción", clave: "etiqueta", ancho: 22 },
@@ -150,6 +168,45 @@ informesSuiRouter.get("/continuidad/excel", async (req, res) => {
         afectados: s.afectados,
         barrios: s.barrios.join(", "),
       }))
+    );
+
+    const notas: { concepto: string; detalle: string }[] = [
+      {
+        concepto: "Suscriptores abastecidos",
+        detalle:
+          "Predios activos, con acueducto y sin el servicio dado de baja que ya eran suscriptores al terminar el mes (fecha de alta hasta el último día del mes). " +
+          "Los suscriptores sin fecha de alta ya existían desde la carga inicial y se cuentan en todos los meses.",
+      },
+      { concepto: "Altas del mes", detalle: `${d.fechas.altasDelMes} suscriptor(es) abastecido(s) se hicieron suscriptores en ${d.nombreMes.toLowerCase()} de ${anio}.` },
+      {
+        concepto: "Historial de altas",
+        detalle: d.fechas.primeraAlta
+          ? `Hay fechas de alta desde el ${fechaLegibleDia(d.fechas.primeraAlta)}. Los ${d.fechas.sinFechaAlta} suscriptores sin fecha de alta vienen de la carga inicial del sistema.`
+          : `Ningún suscriptor tiene fecha de alta registrada: la cifra es la misma en todos los meses.`,
+      },
+      {
+        concepto: "Bajas posteriores",
+        detalle: "Un predio que se dio de baja después de este mes no se cuenta en él: Fluvi no guarda cuándo dejó de ser abastecido cada predio.",
+      },
+    ];
+    if (d.fechas.sinHistorial) {
+      notas.unshift({
+        concepto: "AVISO: mes sin historial",
+        detalle:
+          `${d.nombreMes} de ${anio} es anterior a la primera alta registrada (${fechaLegibleDia(d.fechas.primeraAlta) ?? "ninguna"}): no hay historial de suscriptores de esa época, ` +
+          "así que se cuentan los que ya existían en la carga inicial (la misma cifra de los meses anteriores a esa fecha).",
+      });
+    }
+    agregarHojaInforme(
+      wb,
+      "Notas",
+      "Cómo se calculó el informe",
+      subtitulo,
+      [
+        { titulo: "Concepto", clave: "concepto", ancho: 28 },
+        { titulo: "Detalle", clave: "detalle", ancho: 110 },
+      ],
+      notas
     );
 
     const buffer = Buffer.from(await wb.xlsx.writeBuffer());

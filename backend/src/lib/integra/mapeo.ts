@@ -7,6 +7,8 @@
 // cuenta: coordenadas, medidores, lecturas, cotitulares, estado de facturación, suspensión por mora,
 // consumo predeterminado ni los nombres separados (se recalculan solos si cambia el nombre).
 
+import { fechaDeDia, fechaLegibleDia } from "../diaCalendario.js";
+
 // Una fila de ACBUM_CONTROLB.dbo.T_PREDIOS (+ el nombre del barrio, de T_ASENTAMIENTOS).
 export interface PredioIntegra {
   nuid: string; // NUID_PREDIOS — es el `codigo` del suscriptor en Fluvi
@@ -20,6 +22,7 @@ export interface PredioIntegra {
   servAcueducto: boolean; // SERVACUEDUCTO
   servAlcantarillado: boolean; // SERVALCANTARILLADO
   codigoAlterno: string; // CODIGOALTERNO_PREDIOS — la ruta
+  fechaCreacion: string | null; // FECHACREA_PREDIOS, solo el día («AAAA-MM-DD»); null si Integrasoft no la tiene
 }
 
 // Lo que se compara de un suscriptor de Fluvi.
@@ -36,6 +39,7 @@ export interface SuscriptorFluvi {
   estadoPredio: string;
   tieneAcueducto: boolean;
   tieneAlcantarillado: boolean;
+  fechaAlta: string | null; // «AAAA-MM-DD»; null = ya existía
 }
 
 export interface Catalogos {
@@ -56,6 +60,9 @@ export interface DatosEsperados {
   estadoPredio: "activo" | "inactivo";
   tieneAcueducto: boolean;
   tieneAlcantarillado: boolean;
+  // Día de alta real, o null si el predio viene de la carga inicial de Integrasoft (la fecha de esa carga
+  // no es la de alta del suscriptor): ver diasDeCargaInicial().
+  fechaAlta: string | null;
 }
 
 export interface CambioCampo {
@@ -75,7 +82,7 @@ export interface CambioSuscriptor {
   nombre: string; // el nombre que tenía en Fluvi (para mostrarlo en el reporte)
   cambios: CambioCampo[];
   // Datos listos para prisma.suscriptor.update (solo los campos que cambian).
-  update: Record<string, string | number | boolean | null>;
+  update: Record<string, string | number | boolean | Date | null>;
   nombreCambio: boolean;
 }
 
@@ -97,7 +104,26 @@ export function normalizarClave(s: string): string {
   return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-const t = (s: string | null | undefined): string => (s ?? "").trim();
+// Un día con al menos tantos predios creados es una carga masiva (la migración desde otro software), no
+// altas reales: en ACBUM, 4.167 predios el 25-jun-2025 y nunca más de 23 en un día después.
+export const UMBRAL_CARGA_INICIAL = 50;
+
+// Días de la carga inicial de Integrasoft: los primeros días del historial que tienen UMBRAL_CARGA_INICIAL
+// predios o más (si la carga tardó varios días seguidos, todos). Se corta en el primer día más chico, así un
+// conjunto de casas dado de alta de golpe más adelante SÍ cuenta como altas reales.
+export function diasDeCargaInicial(predios: Pick<PredioIntegra, "fechaCreacion">[]): Set<string> {
+  const porDia = new Map<string, number>();
+  for (const p of predios) if (p.fechaCreacion) porDia.set(p.fechaCreacion, (porDia.get(p.fechaCreacion) ?? 0) + 1);
+  const dias = [...porDia.keys()].sort();
+  const carga = new Set<string>();
+  for (const dia of dias) {
+    if ((porDia.get(dia) ?? 0) < UMBRAL_CARGA_INICIAL) break;
+    carga.add(dia);
+  }
+  return carga;
+}
+
+const t =(s: string | null | undefined): string => (s ?? "").trim();
 const vacioANull = (s: string | null | undefined): string | null => (t(s) === "" ? null : t(s));
 
 function legibleEstado(e: string): string {
@@ -109,7 +135,7 @@ const siNo = (b: boolean) => (b ? "Sí" : "No");
 // los catálogos de Fluvi. Devuelve además los problemas encontrados (ej. un barrio que no existe).
 export function datosEsperados(
   p: PredioIntegra,
-  cat: { barrioPorClave: Map<string, number>; estratoPorCodigo: Map<string, number> }
+  cat: { barrioPorClave: Map<string, number>; estratoPorCodigo: Map<string, number>; diasCargaInicial?: Set<string> }
 ): { datos: DatosEsperados; problemas: string[] } {
   const problemas: string[] = [];
 
@@ -139,6 +165,7 @@ export function datosEsperados(
       estadoPredio: p.activo ? "activo" : "inactivo",
       tieneAcueducto: p.servAcueducto,
       tieneAlcantarillado: p.servAlcantarillado,
+      fechaAlta: p.fechaCreacion && !cat.diasCargaInicial?.has(p.fechaCreacion) ? p.fechaCreacion : null,
     },
     problemas,
   };
@@ -186,6 +213,10 @@ export function compararSuscriptor(
     cambios.push({ campo: "Tiene alcantarillado", antes: siNo(actual.tieneAlcantarillado), despues: siNo(esperado.tieneAlcantarillado) });
     update.tieneAlcantarillado = esperado.tieneAlcantarillado;
   }
+  if (esperado.fechaAlta !== actual.fechaAlta) {
+    cambios.push({ campo: "Fecha de alta", antes: fechaLegibleDia(actual.fechaAlta), despues: fechaLegibleDia(esperado.fechaAlta) });
+    update.fechaAlta = esperado.fechaAlta ? fechaDeDia(esperado.fechaAlta) : null;
+  }
 
   return { cambios, update };
 }
@@ -195,6 +226,7 @@ export function planificar(predios: PredioIntegra[], suscriptores: SuscriptorFlu
   const indices = {
     barrioPorClave: new Map(cat.barrios.map((b) => [normalizarClave(b.nombre), b.id])),
     estratoPorCodigo: new Map(cat.estratos.map((e) => [t(e.codigo), e.id])),
+    diasCargaInicial: diasDeCargaInicial(predios),
   };
   const nombreBarrio = new Map(cat.barrios.map((b) => [b.id, b.nombre]));
   const etiquetaEstrato = new Map(cat.estratos.map((e) => [e.id, `${e.codigo} — ${e.etiqueta}`]));

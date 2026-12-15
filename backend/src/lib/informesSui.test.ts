@@ -3,6 +3,9 @@ import {
   ErrorInformeSui,
   calcularContinuidad,
   clasificarAbastecidos,
+  dondeAbastecidoAlCierre,
+  dondeAbastecidoAltaDelMes,
+  mesSinHistorial,
   diasDelMes,
   horasDelMes,
   mesTerminado,
@@ -109,5 +112,40 @@ describe("calcularContinuidad", () => {
 
   it("si las suspensiones suman más que el mes, avisa y deja 0 horas abastecidas", () => {
     expect(calcularContinuidad(2026, 2, 700)).toMatchObject({ horasAbastecidas: 0, excedido: true });
+  });
+});
+
+describe("abastecidos al cierre de un mes (fecha de alta)", () => {
+  it("cuenta a quien no tiene fecha de alta (ya existía) y a quien se hizo suscriptor hasta el último día del mes", () => {
+    const donde = dondeAbastecidoAlCierre(2026, 11);
+    expect(donde).toMatchObject({ estadoPredio: "activo", tieneAcueducto: true });
+    expect(donde.OR).toEqual([{ fechaAlta: null }, { fechaAlta: { lte: new Date("2026-11-30T00:00:00.000Z") } }]);
+  });
+
+  it("febrero bisiesto cierra el día 29", () => {
+    expect(dondeAbastecidoAlCierre(2028, 2).OR).toEqual([{ fechaAlta: null }, { fechaAlta: { lte: new Date("2028-02-29T00:00:00.000Z") } }]);
+  });
+
+  it("las altas del mes van del primer al último día del mes", () => {
+    expect(dondeAbastecidoAltaDelMes(2026, 12)).toMatchObject({
+      estadoPredio: "activo",
+      fechaAlta: { gte: new Date("2026-12-01T00:00:00.000Z"), lte: new Date("2026-12-31T00:00:00.000Z") },
+    });
+  });
+});
+
+describe("mesSinHistorial", () => {
+  it("los meses anteriores a la primera alta registrada no tienen historial", () => {
+    expect(mesSinHistorial(2025, 6, "2025-07-29")).toBe(true);
+    expect(mesSinHistorial(2024, 12, "2025-07-29")).toBe(true);
+  });
+
+  it("el mes de la primera alta y los siguientes sí", () => {
+    expect(mesSinHistorial(2025, 7, "2025-07-29")).toBe(false);
+    expect(mesSinHistorial(2026, 11, "2025-07-29")).toBe(false);
+  });
+
+  it("sin ninguna alta registrada todos los meses carecen de historial", () => {
+    expect(mesSinHistorial(2026, 11, null)).toBe(true);
   });
 });

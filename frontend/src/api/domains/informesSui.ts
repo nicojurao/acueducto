@@ -38,6 +38,17 @@ export interface ContinuidadSui {
     sinEstrato: number;
     porEstrato: FilaEstratoInforme[];
   };
+  // De dónde sale la cifra de suscriptores (por la fecha de alta de cada uno).
+  fechas: {
+    // Primera fecha de alta registrada (AAAA-MM-DD); antes de ella no hay historial. null = ningún suscriptor tiene fecha.
+    primeraAlta: string | null;
+    // Abastecidos sin fecha de alta: ya existían desde la carga inicial y se cuentan en todos los meses.
+    sinFechaAlta: number;
+    // Abastecidos que se hicieron suscriptores en este mismo mes.
+    altasDelMes: number;
+    // El mes es anterior a la primera alta registrada: la cifra es la de los que ya existían en la carga inicial.
+    sinHistorial: boolean;
+  };
 }
 
 export const informesSuiApi = {

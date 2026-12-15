@@ -3,6 +3,13 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.8.0 — 2026-12-15
+
+- **El informe SUI 51 ya cuenta los suscriptores de cada mes:** antes usaba el estado de hoy para cualquier mes; ahora cuenta los abastecidos que **ya eran suscriptores al terminar el mes elegido**, según la fecha de alta de cada uno. En ACBUM, el informe de julio de 2025 en adelante crece mes a mes con las altas reales (la cifra de noviembre de 2026 no cambia).
+- **Fecha de alta del suscriptor** (campo nuevo, se ve en la ficha): la sincronización con Integrasoft la trae de la fecha de creación del predio. Los predios de la carga inicial (4.167 el 25-jun-2025, cuando se migró desde otro software que no trajo las fechas reales) quedan **sin fecha = «ya existía»**: cuentan en todos los meses; las altas reales posteriores (unas 185) guardan su día. Los suscriptores creados con «Nuevo suscriptor» quedan con la fecha de hoy. Cada fecha que llena la sincronización queda en el Historial de cambios.
+- **Meses sin historial:** antes de la primera alta registrada (julio de 2025 en ACBUM) no hay datos de cuántos suscriptores había; el informe usa la cifra de la carga inicial (la de junio de 2025) y lo avisa en pantalla y en el Excel.
+- El Excel del informe trae una hoja nueva «Notas» con cómo se calculó (altas del mes, historial, bajas posteriores) y, si aplica, el aviso de mes sin historial.
+
 ## 1.7.0 — 2026-12-11
 
 - **Nueva sección «Informes SUI»** (menú lateral, permiso nuevo «Informes SUI», que solo recibe el rol admin: los demás roles se asignan en Panel de administración → Roles). Los informes se calculan con los datos de Fluvi y se descargan en Excel. El primero es el **51 · Continuidad en la oferta del servicio de acueducto**: eliges el mes (viene el mes pasado) y muestra los suscriptores residenciales abastecidos (estratos 1 a 6), los no residenciales abastecidos (comercial y oficial) y las horas del mes en que se abasteció el servicio = horas del mes (días × 24) − las horas de las suspensiones registradas en «Suspensiones del servicio» ese mes. Debajo se ve cómo se calculó: suscriptores por estrato, horas y la lista de suspensiones del mes. Avisa si hay abastecidos sin estrato (no se cuentan), si el mes aún no termina y si las suspensiones suman más horas que el mes.

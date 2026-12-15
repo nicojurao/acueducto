@@ -8,6 +8,8 @@ import { leerLibroDesdeBuffer, hojaAFilas } from "../../lib/xlsxCompat.js";
 import { palabrasDeBusqueda } from "../../lib/busquedaTexto.js";
 import { idsSuscriptoresPorPalabras } from "../../lib/busquedaSuscriptores.js";
 import { validarNuevoSuscriptor } from "../../lib/nuevoSuscriptor.js";
+import { fechaDeDia, fechaLegibleDia } from "../../lib/diaCalendario.js";
+import { fechaArchivoColombia } from "../../lib/fechaColombia.js";
 
 export const suscriptoresRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -372,6 +374,9 @@ suscriptoresRouter.post("/", soloAvanzado, async (req, res) => {
   const nombre = tercero?.nombre ?? d.nombre;
   if (!nombre) return res.status(400).json({ error: "Falta el nombre del titular." });
 
+  // Un suscriptor creado con el formulario es un alta de HOY (día de Colombia): cuenta en el informe SUI 51 desde este mes.
+  const diaAlta = fechaArchivoColombia();
+
   try {
     const creado = await prisma.$transaction(async (tx) => {
       const titular =
@@ -398,6 +403,7 @@ suscriptoresRouter.post("/", soloAvanzado, async (req, res) => {
           tieneAcueducto: d.tieneAcueducto,
           tieneAlcantarillado: d.tieneAlcantarillado,
           numeroPredialNacional: d.numeroPredialNacional,
+          fechaAlta: fechaDeDia(diaAlta),
         },
         include: { barrioCat: true, estratoCat: true, tercero: true },
       });
@@ -407,7 +413,7 @@ suscriptoresRouter.post("/", soloAvanzado, async (req, res) => {
       "suscriptor",
       creado.id,
       {},
-      { Registro: "Creado con el formulario «Nuevo suscriptor»", ...camposSuscriptor(creado) },
+      { Registro: "Creado con el formulario «Nuevo suscriptor»", ...camposSuscriptor(creado), "Fecha de alta": fechaLegibleDia(diaAlta) },
       req.usuario?.id
     );
     res.status(201).json(creado);

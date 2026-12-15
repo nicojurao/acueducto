@@ -67,6 +67,12 @@ model Suscriptor {
   // importado) significa "no reportado".
   condicionPropiedadPredioIgac String? @default("000")
 
+  // Día en que el predio se hizo suscriptor. NULL = «ya existía» al empezar a usar Fluvi (carga inicial o
+  // migración de otro software, que no trae la fecha real): cuenta en todos los meses. Lo usa el informe
+  // SUI 51 para saber cuántos suscriptores había en cada mes. Lo trae la sincronización con Integrasoft
+  // (ignorando el día de la carga masiva) y el formulario «Nuevo suscriptor» lo pone en hoy.
+  fechaAlta           DateTime? @db.Date
+
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 

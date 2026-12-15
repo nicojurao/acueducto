@@ -44,7 +44,8 @@ const CONSULTA = `
          p.ESTADO_PREDIOS                              AS activo,
          p.SERVACUEDUCTO                               AS servAcueducto,
          p.SERVALCANTARILLADO                          AS servAlcantarillado,
-         p.CODIGOALTERNO_PREDIOS                       AS codigoAlterno
+         p.CODIGOALTERNO_PREDIOS                       AS codigoAlterno,
+         CONVERT(varchar(10), p.FECHACREA_PREDIOS, 23) AS fechaCreacion
   FROM dbo.T_PREDIOS p WITH (NOLOCK)
   LEFT JOIN dbo.T_ASENTAMIENTOS a WITH (NOLOCK) ON a.ASENTAMIENTOSID_ASENTAMIENTOS = p.BARRIOID_PREDIOS
   WHERE p.NUID_PREDIOS IS NOT NULL
@@ -62,6 +63,7 @@ interface FilaSql {
   servAcueducto: boolean | null;
   servAlcantarillado: boolean | null;
   codigoAlterno: string | null;
+  fechaCreacion: string | null; // «AAAA-MM-DD» (CONVERT estilo 23): el día tal como está en Integrasoft, sin zonas horarias
 }
 
 export function filaAPredio(f: FilaSql): PredioIntegra {
@@ -77,6 +79,7 @@ export function filaAPredio(f: FilaSql): PredioIntegra {
     servAcueducto: !!f.servAcueducto,
     servAlcantarillado: !!f.servAlcantarillado,
     codigoAlterno: f.codigoAlterno ?? "",
+    fechaCreacion: f.fechaCreacion && /^\d{4}-\d{2}-\d{2}$/.test(f.fechaCreacion) ? f.fechaCreacion : null,
   };
 }
 

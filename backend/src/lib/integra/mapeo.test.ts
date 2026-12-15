@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { planificar, normalizarClave, type PredioIntegra, type SuscriptorFluvi, type Catalogos } from "./mapeo";
+import {
+  planificar,
+  normalizarClave,
+  diasDeCargaInicial,
+  UMBRAL_CARGA_INICIAL,
+  type PredioIntegra,
+  type SuscriptorFluvi,
+  type Catalogos,
+} from "./mapeo";
 
 const CAT: Catalogos = {
   barrios: [
@@ -25,6 +33,7 @@ const predio = (o: Partial<PredioIntegra> = {}): PredioIntegra => ({
   servAcueducto: true,
   servAlcantarillado: true,
   codigoAlterno: "0108",
+  fechaCreacion: null,
   ...o,
 });
 
@@ -42,6 +51,7 @@ const suscriptor = (o: Partial<SuscriptorFluvi> = {}): SuscriptorFluvi => ({
   estadoPredio: "activo",
   tieneAcueducto: true,
   tieneAlcantarillado: true,
+  fechaAlta: null,
   ...o,
 });
 
@@ -165,5 +175,80 @@ describe("planificar — altas y bajas", () => {
   it("un predio omitido por no tener nombre no cuenta como «solo en Fluvi» si ya existe aquí", () => {
     const plan = planificar([predio({ nombre: "" })], [suscriptor()], CAT);
     expect(plan.soloEnFluvi).toHaveLength(0);
+  });
+});
+
+// Predios de relleno para simular una carga masiva: n predios creados el mismo día.
+const cargaMasiva = (dia: string, n: number): PredioIntegra[] =>
+  Array.from({ length: n }, (_, i) => predio({ nuid: `carga-${dia}-${i}`, fechaCreacion: dia }));
+
+describe("diasDeCargaInicial", () => {
+  it("el primer día con muchos predios es la carga inicial; los días chicos de después son altas reales", () => {
+    const predios = [...cargaMasiva("2025-06-25", UMBRAL_CARGA_INICIAL), ...cargaMasiva("2025-07-29", 23), ...cargaMasiva("2026-04-23", 12)];
+    expect([...diasDeCargaInicial(predios)]).toEqual(["2025-06-25"]);
+  });
+
+  it("si la carga duró varios días seguidos, todos cuentan", () => {
+    const predios = [...cargaMasiva("2025-06-24", 800), ...cargaMasiva("2025-06-25", 4000), ...cargaMasiva("2025-07-29", 5)];
+    expect([...diasDeCargaInicial(predios)].sort()).toEqual(["2025-06-24", "2025-06-25"]);
+  });
+
+  it("un conjunto grande de casas dado de alta más adelante NO es carga inicial (se corta en el primer día chico)", () => {
+    const predios = [...cargaMasiva("2025-06-25", 4000), ...cargaMasiva("2025-07-10", 3), ...cargaMasiva("2026-02-02", 60)];
+    expect([...diasDeCargaInicial(predios)]).toEqual(["2025-06-25"]);
+  });
+
+  it("sin ninguna carga masiva (todas las fechas son de altas reales) no hay carga inicial", () => {
+    expect(diasDeCargaInicial([...cargaMasiva("2025-07-29", 23), ...cargaMasiva("2025-08-01", 4)]).size).toBe(0);
+  });
+
+  it("los predios sin fecha no cuentan", () => {
+    expect(diasDeCargaInicial(cargaMasiva("2025-06-25", 10).map((p) => ({ ...p, fechaCreacion: null }))).size).toBe(0);
+  });
+});
+
+describe("planificar — fecha de alta", () => {
+  const carga = cargaMasiva("2025-06-25", UMBRAL_CARGA_INICIAL);
+
+  it("un predio de la carga inicial queda sin fecha de alta («ya existía») y no genera cambios", () => {
+    const plan = planificar([...carga, predio({ fechaCreacion: "2025-06-25" })], [suscriptor()], CAT);
+    expect(plan.cambios).toHaveLength(0);
+    expect(plan.sinCambios).toBe(1);
+  });
+
+  it("un alta real posterior a la carga llena la fecha, con un renglón en el historial", () => {
+    const plan = planificar([...carga, predio({ fechaCreacion: "2025-07-29" })], [suscriptor()], CAT);
+    expect(plan.cambios).toHaveLength(1);
+    expect(plan.cambios[0].cambios).toEqual([{ campo: "Fecha de alta", antes: null, despues: "29/07/2025" }]);
+    expect(plan.cambios[0].update).toEqual({ fechaAlta: new Date("2025-07-29T00:00:00.000Z") });
+  });
+
+  it("si la fecha ya es la misma no hay cambio", () => {
+    const plan = planificar([...carga, predio({ fechaCreacion: "2025-07-29" })], [suscriptor({ fechaAlta: "2025-07-29" })], CAT);
+    expect(plan.cambios).toHaveLength(0);
+    expect(plan.sinCambios).toBe(1);
+  });
+
+  it("si Integrasoft cambia la fecha, Fluvi la sigue (Integrasoft manda)", () => {
+    const plan = planificar([...carga, predio({ fechaCreacion: "2025-08-05" })], [suscriptor({ fechaAlta: "2025-07-29" })], CAT);
+    expect(plan.cambios[0].cambios).toEqual([{ campo: "Fecha de alta", antes: "29/07/2025", despues: "05/08/2025" }]);
+  });
+
+  it("un predio que Integrasoft marca como de la carga inicial vuelve a «ya existía»", () => {
+    const plan = planificar([...carga, predio({ fechaCreacion: "2025-06-25" })], [suscriptor({ fechaAlta: "2025-07-29" })], CAT);
+    expect(plan.cambios[0].cambios).toEqual([{ campo: "Fecha de alta", antes: "29/07/2025", despues: null }]);
+    expect(plan.cambios[0].update).toEqual({ fechaAlta: null });
+  });
+
+  it("un predio nuevo trae su fecha real; uno de la carga inicial, ninguna", () => {
+    const plan = planificar([...carga, predio({ nuid: "9001", nombre: "NUEVO", fechaCreacion: "2026-12-07" }), predio({ nuid: "9002", nombre: "VIEJO", fechaCreacion: "2025-06-25" })], [], CAT);
+    const porCodigo = new Map(plan.nuevos.map((n) => [n.codigo, n.datos.fechaAlta]));
+    expect(porCodigo.get("9001")).toBe("2026-12-07");
+    expect(porCodigo.get("9002")).toBeNull();
+  });
+
+  it("sin fecha en Integrasoft no se toca: queda como «ya existía»", () => {
+    const plan = planificar([predio({ fechaCreacion: null })], [suscriptor()], CAT);
+    expect(plan.cambios).toHaveLength(0);
   });
 });

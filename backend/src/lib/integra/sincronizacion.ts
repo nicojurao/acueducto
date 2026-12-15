@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma.js";
 import { separarNombre } from "../nombres.js";
 import { integraConfigurada, leerPrediosIntegra } from "./conexion.js";
+import { diaDeFecha, fechaDeDia } from "../diaCalendario.js";
 import { evaluarSeguridad, planificar, type CambioCampo, type OrigenSincronizacion, type Plan, type Problema, type SuscriptorFluvi } from "./mapeo.js";
 
 // Sincronización de los suscriptores de Fluvi con Integrasoft (ControlBlue): ver mapeo.ts para la regla
@@ -113,6 +114,7 @@ async function aplicarPlan(plan: Plan): Promise<{ creados: number; actualizados:
           estadoPredio: d.estadoPredio,
           tieneAcueducto: d.tieneAcueducto,
           tieneAlcantarillado: d.tieneAlcantarillado,
+          fechaAlta: d.fechaAlta ? fechaDeDia(d.fechaAlta) : null,
           ...separarNombre(d.nombre),
         },
       });
@@ -191,13 +193,18 @@ export async function sincronizarSuscriptores(opts: {
           estadoPredio: true,
           tieneAcueducto: true,
           tieneAlcantarillado: true,
+          fechaAlta: true,
         },
       }),
       prisma.barrio.findMany({ select: { id: true, nombre: true } }),
       prisma.estrato.findMany({ select: { id: true, codigo: true, etiqueta: true } }),
     ]);
 
-    const plan = planificar(predios, suscriptores as SuscriptorFluvi[], { barrios, estratos });
+    const plan = planificar(
+      predios,
+      suscriptores.map((s): SuscriptorFluvi => ({ ...s, fechaAlta: diaDeFecha(s.fechaAlta) })),
+      { barrios, estratos }
+    );
     resumen.sinCambios = plan.sinCambios;
     resumen.soloEnFluvi = plan.soloEnFluvi.length;
     resumen.problemas = plan.problemas.length;

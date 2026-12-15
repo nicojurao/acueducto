@@ -44,12 +44,18 @@ describe("evaluarSeguridad (cuándo NO aplicar una sincronización)", () => {
 describe("filaAPredio (lo que llega de SQL Server)", () => {
   it("los nulos pasan a texto vacío y los bit a booleanos", () => {
     expect(
-      filaAPredio({ nuid: "10", nombre: null, identificacion: null, direccionCatastral: null, direccionComercial: null, barrio: null, codEstrato: null, activo: null, servAcueducto: null, servAlcantarillado: null, codigoAlterno: null })
-    ).toEqual({ nuid: "10", nombre: "", identificacion: "", direccionCatastral: "", direccionComercial: "", barrio: "", codEstrato: "", activo: false, servAcueducto: false, servAlcantarillado: false, codigoAlterno: "" });
+      filaAPredio({ nuid: "10", nombre: null, identificacion: null, direccionCatastral: null, direccionComercial: null, barrio: null, codEstrato: null, activo: null, servAcueducto: null, servAlcantarillado: null, codigoAlterno: null, fechaCreacion: null })
+    ).toEqual({ nuid: "10", nombre: "", identificacion: "", direccionCatastral: "", direccionComercial: "", barrio: "", codEstrato: "", activo: false, servAcueducto: false, servAlcantarillado: false, codigoAlterno: "", fechaCreacion: null });
   });
 
   it("conserva los valores presentes", () => {
-    const p = filaAPredio({ nuid: "5", nombre: "ANA", identificacion: "1", direccionCatastral: "CL 1", direccionComercial: "CALLE 1", barrio: "X", codEstrato: "2", activo: true, servAcueducto: true, servAlcantarillado: false, codigoAlterno: "0108" });
-    expect(p).toMatchObject({ nuid: "5", activo: true, servAcueducto: true, servAlcantarillado: false, codigoAlterno: "0108" });
+    const p = filaAPredio({ nuid: "5", nombre: "ANA", identificacion: "1", direccionCatastral: "CL 1", direccionComercial: "CALLE 1", barrio: "X", codEstrato: "2", activo: true, servAcueducto: true, servAlcantarillado: false, codigoAlterno: "0108", fechaCreacion: "2025-07-29" });
+    expect(p).toMatchObject({ nuid: "5", activo: true, servAcueducto: true, servAlcantarillado: false, codigoAlterno: "0108", fechaCreacion: "2025-07-29" });
+  });
+
+  it("una fecha de creación que no es «AAAA-MM-DD» se descarta (el suscriptor queda como «ya existía»)", () => {
+    const base = { nuid: "5", nombre: "ANA", identificacion: "1", direccionCatastral: "", direccionComercial: "", barrio: "", codEstrato: "", activo: true, servAcueducto: true, servAlcantarillado: true, codigoAlterno: "" };
+    expect(filaAPredio({ ...base, fechaCreacion: "29/07/2025" }).fechaCreacion).toBeNull();
+    expect(filaAPredio({ ...base, fechaCreacion: "" }).fechaCreacion).toBeNull();
   });
 });

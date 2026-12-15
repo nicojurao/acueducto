@@ -42,7 +42,7 @@ export function mesTerminado(anio: number, mes: number, ahora: Date = new Date()
   return ahora.getTime() >= Date.UTC(anio, mes, 1, 5, 0, 0);
 }
 
-// Suscriptores que cuentan como «abastecidos»: predio activo, con acueducto y sin el servicio dado de baja
+// Suscriptores que cuentan como «abastecidos» HOY: predio activo, con acueducto y sin el servicio dado de baja
 // (estado «inactivo / dañado»). Es el MISMO criterio con que Suspensiones del servicio calcula los
 // «afectados» de cada barrio (routes/comercial/interrupciones.ts): así los dos módulos hablan de lo mismo.
 export const DONDE_SUSCRIPTOR_ABASTECIDO = {
@@ -50,6 +50,30 @@ export const DONDE_SUSCRIPTOR_ABASTECIDO = {
   estadoFacturacion: { not: "inactivo" },
   tieneAcueducto: true,
 } satisfies Prisma.SuscriptorWhereInput;
+
+// Abastecidos de un mes: los de hoy que YA eran suscriptores al terminar ese mes. Quien no tiene fecha de alta
+// (viene de la carga inicial, ver Suscriptor.fechaAlta) ya existía, así que cuenta en todos los meses; quien
+// se hizo suscriptor después del último día del mes no cuenta en él. Los suscriptores que se dieron de baja
+// después no aparecen en los meses anteriores: Fluvi no guarda cuándo dejó de ser abastecido cada predio.
+export function dondeAbastecidoAlCierre(anio: number, mes: number): Prisma.SuscriptorWhereInput {
+  const { hasta } = rangoDelMes(anio, mes);
+  return { ...DONDE_SUSCRIPTOR_ABASTECIDO, OR: [{ fechaAlta: null }, { fechaAlta: { lte: hasta } }] };
+}
+
+// Los abastecidos de un mes que se hicieron suscriptores en ese mismo mes (altas del mes).
+export function dondeAbastecidoAltaDelMes(anio: number, mes: number): Prisma.SuscriptorWhereInput {
+  const { desde, hasta } = rangoDelMes(anio, mes);
+  return { ...DONDE_SUSCRIPTOR_ABASTECIDO, fechaAlta: { gte: desde, lte: hasta } };
+}
+
+// ¿El mes es anterior al primer mes con altas registradas? Entonces Fluvi no tiene historial de ese mes: la cifra
+// es la de los suscriptores que ya existían en la carga inicial (en ACBUM la migración de otro software, en junio
+// de 2025, no trajo las fechas reales). Sin ninguna alta registrada, todos los meses están en ese caso.
+export function mesSinHistorial(anio: number, mes: number, primeraAlta: string | null): boolean {
+  if (!primeraAlta) return true;
+  const [a, m] = primeraAlta.split("-").map(Number);
+  return anio * 12 + mes < a * 12 + m;
+}
 
 export interface GrupoEstrato {
   codigo: string | null; // null = suscriptores sin estrato
