@@ -58,6 +58,12 @@ export const informesSuiApi = {
       `/api/informes-sui/continuidad/excel?anio=${anio}&mes=${mes}`,
       `informe_sui_51_continuidad_${anio}-${String(mes).padStart(2, "0")}.xlsx`
     ),
+  // Varios meses en un Excel (una fila por mes). `desde` y `hasta` en «AAAA-MM».
+  descargarContinuidadRango: (desde: string, hasta: string) =>
+    descargarArchivo(
+      `/api/informes-sui/continuidad/rango/excel?desde=${desde}&hasta=${hasta}`,
+      `informe_sui_51_continuidad_${desde}_a_${hasta}.xlsx`
+    ),
   // El XML que se carga en la plataforma del SUI. `instancia` es el número que da el SUI para ese mes.
   descargarContinuidadXml: (anio: number, mes: number, instancia: string) =>
     descargarArchivo(

@@ -9,6 +9,7 @@ import { fmtFecha } from "../../lib/fecha";
 import { NOMBRES_MES, fmtHoras } from "../../lib/interrupciones";
 import KpiCard from "../KpiCard";
 import EmptyState from "../EmptyState";
+import ExcelRangoContinuidad from "./ExcelRangoContinuidad";
 import { SkeletonTabla } from "../Skeleton";
 
 // Informe 51 del SUI: «Continuidad en la oferta del servicio de acueducto». Pide, por mes, cuántos suscriptores
@@ -167,37 +168,40 @@ export default function InformeContinuidad() {
             />
           </div>
 
-          <form
-            onSubmit={descargarXml}
-            className="rounded-xl border border-brand-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-          >
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">Archivo para cargar al SUI (XML)</h3>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Escribe el número de instancia que da el SUI para {d.nombreMes.toLowerCase()} de {d.anio} (el <code>NumInstancia</code> del
-              formulario). El archivo sale con las tres cifras de arriba.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <input
-                value={instancia}
-                onChange={(e) => {
-                  const valor = e.target.value.replace(/\D/g, "").slice(0, 12);
-                  setInstancias((previas) => ({ ...previas, [claveMes]: valor }));
-                }}
-                inputMode="numeric"
-                placeholder="Número de instancia"
-                aria-label="Número de instancia del SUI"
-                className={`${inputClass} w-52`}
-              />
-              <button
-                type="submit"
-                disabled={!instancia || descargandoXml}
-                className="btn-accion flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
-              >
-                <Download className="h-4 w-4" />
-                {descargandoXml ? "Descargando…" : "Descargar XML"}
-              </button>
-            </div>
-          </form>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            <form
+              onSubmit={descargarXml}
+              className="rounded-xl border border-brand-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            >
+              <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">Archivo para cargar al SUI (XML)</h3>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                Escribe el número de instancia que da el SUI para {d.nombreMes.toLowerCase()} de {d.anio} (el <code>NumInstancia</code> del
+                formulario). El archivo sale con las tres cifras de arriba.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <input
+                  value={instancia}
+                  onChange={(e) => {
+                    const valor = e.target.value.replace(/\D/g, "").slice(0, 12);
+                    setInstancias((previas) => ({ ...previas, [claveMes]: valor }));
+                  }}
+                  inputMode="numeric"
+                  placeholder="Número de instancia"
+                  aria-label="Número de instancia del SUI"
+                  className={`${inputClass} w-52`}
+                />
+                <button
+                  type="submit"
+                  disabled={!instancia || descargandoXml}
+                  className="btn-accion flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4" />
+                  {descargandoXml ? "Descargando…" : "Descargar XML"}
+                </button>
+              </div>
+            </form>
+            <ExcelRangoContinuidad />
+          </div>
 
           <div className="space-y-2">
             {d.excedido && (

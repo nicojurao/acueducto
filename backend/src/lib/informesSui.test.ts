@@ -6,6 +6,8 @@ import {
   dondeAbastecidoAlCierre,
   dondeAbastecidoAltaDelMes,
   mesSinHistorial,
+  mesesDelRango,
+  observacionesDelMes,
   diasDelMes,
   horasDelMes,
   mesTerminado,
@@ -147,5 +149,49 @@ describe("mesSinHistorial", () => {
 
   it("sin ninguna alta registrada todos los meses carecen de historial", () => {
     expect(mesSinHistorial(2026, 11, null)).toBe(true);
+  });
+});
+
+describe("mesesDelRango (Excel de varios meses)", () => {
+  const hoy = new Date("2026-12-15T12:00:00Z");
+
+  it("devuelve cada mes, incluidos los extremos, cruzando de año", () => {
+    expect(mesesDelRango("2025-11", "2026-02", hoy)).toEqual([
+      { anio: 2025, mes: 11 },
+      { anio: 2025, mes: 12 },
+      { anio: 2026, mes: 1 },
+      { anio: 2026, mes: 2 },
+    ]);
+    expect(mesesDelRango("2026-07", "2026-07", hoy)).toEqual([{ anio: 2026, mes: 7 }]);
+  });
+
+  it("el mes en curso se permite; uno que no ha empezado no", () => {
+    expect(mesesDelRango("2026-11", "2026-12", hoy)).toHaveLength(2);
+    expect(() => mesesDelRango("2026-11", "2027-01", hoy)).toThrow(ErrorInformeSui);
+    // El 1 de enero a las 03:00 UTC todavía es 31 de diciembre en Colombia: enero no ha empezado.
+    expect(() => mesesDelRango("2026-12", "2027-01", new Date("2027-01-01T03:00:00Z"))).toThrow(ErrorInformeSui);
+  });
+
+  it("rechaza rangos al revés, demasiado largos o mal escritos", () => {
+    expect(() => mesesDelRango("2026-05", "2026-04", hoy)).toThrow(/posterior/);
+    expect(() => mesesDelRango("2019-01", "2026-12", hoy)).toThrow(/72 meses/);
+    expect(mesesDelRango("2021-01", "2026-12", hoy)).toHaveLength(72);
+    for (const malo of [undefined, "", "2026", "2026-13", "2026-1", "enero", ["2026-01"]]) {
+      expect(() => mesesDelRango(malo, "2026-02", hoy), String(malo)).toThrow(ErrorInformeSui);
+    }
+  });
+});
+
+describe("observacionesDelMes", () => {
+  const limpio = { sinHistorial: false, mesTerminado: true, sinEstrato: 0, excedido: false };
+
+  it("un mes normal no lleva observaciones", () => {
+    expect(observacionesDelMes(limpio)).toBe("");
+  });
+
+  it("junta todo lo que haya que saber", () => {
+    expect(observacionesDelMes({ sinHistorial: true, mesTerminado: false, sinEstrato: 2, excedido: true })).toBe(
+      "Sin historial de altas: cifra de la carga inicial · El mes todavía no termina · 2 sin estrato (no se cuentan) · Las suspensiones suman más horas que el mes"
+    );
   });
 });

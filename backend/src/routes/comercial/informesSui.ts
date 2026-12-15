@@ -15,6 +15,8 @@ import {
   dondeAbastecidoAltaDelMes,
   mesSinHistorial,
   mesTerminado,
+  mesesDelRango,
+  observacionesDelMes,
   rangoDelMes,
   validarAnioMes,
 } from "../../lib/informesSui.js";
@@ -121,6 +123,120 @@ informesSuiRouter.get("/continuidad/xml", async (req, res) => {
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename=${nombreXmlContinuidad(instancia, anio)}`);
     res.send(Buffer.from(xml, "utf8"));
+  } catch (err) {
+    if (!responderError(res, err)) throw err;
+  }
+});
+
+// El informe de varios meses en un solo Excel: una fila por mes con lo que pide el SUI. Cada mes se calcula igual
+// que en pantalla (datosContinuidad), de uno en uno para no saturar la base.
+informesSuiRouter.get("/continuidad/rango/excel", async (req, res) => {
+  try {
+    const meses = mesesDelRango(req.query.desde, req.query.hasta);
+    const datos = [];
+    for (const m of meses) datos.push(await datosContinuidad(m.anio, m.mes));
+    const empresa = await obtenerEmpresa();
+    const primero = datos[0];
+    const ultimo = datos[datos.length - 1];
+    const periodo = `${primero.nombreMes} de ${primero.anio} a ${ultimo.nombreMes.toLowerCase()} de ${ultimo.anio}`;
+    const subtitulo = `${empresa.nombre ? `${empresa.nombre} · ` : ""}${periodo} · generado el ${fechaArchivoColombia()}`;
+
+    const wb = new ExcelJS.Workbook();
+    agregarHojaInforme(
+      wb,
+      "51 Continuidad",
+      "51. Continuidad en la Oferta del Servicio de Acueducto",
+      subtitulo,
+      [
+        { titulo: "Año", clave: "anio", ancho: 8 },
+        { titulo: "Mes", clave: "mes", ancho: 8 },
+        { titulo: "Número de suscriptores Residenciales abastecidos", clave: "residenciales", ancho: 28 },
+        { titulo: "Número de suscriptores No Residenciales abastecidos", clave: "noResidenciales", ancho: 30 },
+        { titulo: "Número de horas al mes que se abasteció al sector", clave: "horas", ancho: 30 },
+        { titulo: "Observaciones", clave: "observaciones", ancho: 48 },
+      ],
+      datos.map((d) => ({
+        anio: d.anio,
+        mes: d.mes,
+        residenciales: d.abastecidos.residenciales,
+        noResidenciales: d.abastecidos.noResidenciales,
+        horas: d.horasAbastecidas,
+        observaciones: observacionesDelMes({
+          sinHistorial: d.fechas.sinHistorial,
+          mesTerminado: d.mesTerminado,
+          sinEstrato: d.abastecidos.sinEstrato,
+          excedido: d.excedido,
+        }),
+      }))
+    );
+
+    // Una columna por estrato (el catálogo es el mismo en todos los meses, con 0 donde no hay suscriptores).
+    const estratos = primero.abastecidos.porEstrato;
+    const haySinEstrato = datos.some((d) => d.abastecidos.sinEstrato > 0);
+    agregarHojaInforme(
+      wb,
+      "Suscriptores por estrato",
+      "Suscriptores abastecidos por estrato",
+      `${subtitulo} · predio activo, con acueducto y sin el servicio dado de baja, que ya era suscriptor al terminar cada mes`,
+      [
+        { titulo: "Año", clave: "anio", ancho: 8 },
+        { titulo: "Mes", clave: "mes", ancho: 8 },
+        ...estratos.map((e) => ({ titulo: `${e.codigo} · ${e.etiqueta}`, clave: `e${e.codigo}`, ancho: 16 })),
+        ...(haySinEstrato ? [{ titulo: "Sin estrato (no se cuenta)", clave: "sinEstrato", ancho: 24 }] : []),
+        { titulo: "Altas del mes", clave: "altas", ancho: 14 },
+      ],
+      datos.map((d) => ({
+        anio: d.anio,
+        mes: d.mes,
+        ...Object.fromEntries(d.abastecidos.porEstrato.map((f) => [`e${f.codigo}`, f.cantidad])),
+        sinEstrato: d.abastecidos.sinEstrato,
+        altas: d.fechas.altasDelMes,
+      }))
+    );
+
+    agregarHojaInforme(
+      wb,
+      "Horas",
+      "Horas en que se abasteció el servicio",
+      `${subtitulo} · horas del mes (días × 24) − horas de las suspensiones registradas en el mes`,
+      [
+        { titulo: "Año", clave: "anio", ancho: 8 },
+        { titulo: "Mes", clave: "mes", ancho: 8 },
+        { titulo: "Horas del mes", clave: "horasMes", ancho: 16 },
+        { titulo: "Suspensiones", clave: "cuantas", ancho: 16 },
+        { titulo: "Horas de suspensión", clave: "horasSuspension", ancho: 20 },
+        { titulo: "Horas que se abasteció", clave: "horas", ancho: 24 },
+      ],
+      datos.map((d) => ({
+        anio: d.anio,
+        mes: d.mes,
+        horasMes: d.horasMes,
+        cuantas: d.suspensiones.length,
+        horasSuspension: d.horasSuspension,
+        horas: d.horasAbastecidas,
+      }))
+    );
+
+    agregarHojaInforme(
+      wb,
+      "Suspensiones",
+      "Suspensiones del servicio del periodo",
+      subtitulo,
+      [
+        { titulo: "Fecha", clave: "fecha", ancho: 14 },
+        { titulo: "Tipo", clave: "tipo", ancho: 44 },
+        { titulo: "Horas", clave: "horas", ancho: 10 },
+        { titulo: "Suscriptores afectados", clave: "afectados", ancho: 22 },
+        { titulo: "Barrios", clave: "barrios", ancho: 60 },
+      ],
+      datos.flatMap((d) =>
+        d.suspensiones.map((s) => ({ fecha: s.fecha, tipo: s.tipoNombre, horas: s.horas, afectados: s.afectados, barrios: s.barrios.join(", ") }))
+      )
+    );
+
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+    const sello = (d: { anio: number; mes: number }) => `${d.anio}-${String(d.mes).padStart(2, "0")}`;
+    enviarExcel(res, buffer, `informe_sui_51_continuidad_${sello(primero)}_a_${sello(ultimo)}.xlsx`);
   } catch (err) {
     if (!responderError(res, err)) throw err;
   }

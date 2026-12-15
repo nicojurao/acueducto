@@ -20,6 +20,40 @@ export function validarAnioMes(anio: unknown, mes: unknown): { anio: number; mes
   return { anio: a, mes: m };
 }
 
+// Tope de meses de un Excel por rango: los 6 años que ofrece la pantalla.
+export const MAXIMO_MESES_RANGO = 72;
+
+// Los meses de «desde» a «hasta» (ambos «AAAA-MM», incluidos). No deja pedir meses que todavía no empiezan:
+// no habría nada que reportar de ellos. «Hoy» se mide en hora de Colombia (UTC-5).
+export function mesesDelRango(desde: unknown, hasta: unknown, ahora: Date = new Date()): { anio: number; mes: number }[] {
+  const leer = (valor: unknown, cual: string) => {
+    const partes = typeof valor === "string" ? /^(\d{4})-(\d{2})$/.exec(valor) : null;
+    if (!partes) throw new ErrorInformeSui(`Falta el mes «${cual}» del rango`);
+    const { anio, mes } = validarAnioMes(partes[1], partes[2]);
+    return anio * 12 + (mes - 1);
+  };
+  const inicio = leer(desde, "desde");
+  const fin = leer(hasta, "hasta");
+  const local = new Date(ahora.getTime() - 5 * 60 * 60 * 1000);
+  const actual = local.getUTCFullYear() * 12 + local.getUTCMonth();
+  if (inicio > fin) throw new ErrorInformeSui("El mes «desde» no puede ser posterior al mes «hasta»");
+  if (fin > actual) throw new ErrorInformeSui("El rango no puede incluir meses que todavía no empiezan");
+  if (fin - inicio + 1 > MAXIMO_MESES_RANGO) throw new ErrorInformeSui(`El rango no puede tener más de ${MAXIMO_MESES_RANGO} meses`);
+  return Array.from({ length: fin - inicio + 1 }, (_, i) => ({ anio: Math.floor((inicio + i) / 12), mes: ((inicio + i) % 12) + 1 }));
+}
+
+// Lo que hay que saber de un mes antes de reportarlo (columna «Observaciones» del Excel por rango).
+export function observacionesDelMes(m: { sinHistorial: boolean; mesTerminado: boolean; sinEstrato: number; excedido: boolean }): string {
+  return [
+    m.sinHistorial ? "Sin historial de altas: cifra de la carga inicial" : "",
+    m.mesTerminado ? "" : "El mes todavía no termina",
+    m.sinEstrato > 0 ? `${m.sinEstrato} sin estrato (no se cuentan)` : "",
+    m.excedido ? "Las suspensiones suman más horas que el mes" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function diasDelMes(anio: number, mes: number): number {
   return new Date(Date.UTC(anio, mes, 0)).getUTCDate();
 }

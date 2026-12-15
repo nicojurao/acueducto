@@ -6,6 +6,7 @@ Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la a
 ## 1.9.0 — 2026-12-15
 
 - **Informe SUI 51 en XML, el archivo que recibe la plataforma:** en «Informes SUI» hay un bloque «Archivo para cargar al SUI (XML)». Eliges el mes, escribes el número de instancia que da el SUI (NumInstancia) y «Descargar XML» entrega el archivo con los suscriptores residenciales, no residenciales y las horas del mes. El formato es idéntico al de la plataforma (comprobado byte por byte con un archivo real). El número de instancia no se guarda entre sesiones, y cada mes tiene el suyo en pantalla para no mezclarlos.
+- **Excel de varios meses:** eliges «desde» y «hasta» y sale un Excel con una fila por mes (las tres cifras del SUI y observaciones: mes sin historial, sin terminar, etc.), más el detalle por estrato, las horas y las suspensiones del periodo.
 
 ## 1.8.0 — 2026-12-15
 
