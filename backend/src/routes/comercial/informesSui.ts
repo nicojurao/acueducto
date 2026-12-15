@@ -19,6 +19,7 @@ import {
   validarAnioMes,
 } from "../../lib/informesSui.js";
 import { diaDeFecha, fechaLegibleDia } from "../../lib/diaCalendario.js";
+import { nombreXmlContinuidad, validarInstancia, xmlContinuidad } from "../../lib/informesSuiXml.js";
 
 // Informes que se reportan al SUI, calculados con los datos de Fluvi. Montado en index.ts bajo
 // /api/informes-sui con el permiso informes_sui (solo lectura). Por ahora: el 51, continuidad en la oferta
@@ -104,7 +105,28 @@ informesSuiRouter.get("/continuidad", async (req, res) => {
   }
 });
 
-// Mismo informe en Excel: una hoja con lo que pide el SUI y otras dos con cómo se calculó, para poder revisarlo.
+// El archivo que recibe la plataforma del SUI: XML con las mismas cifras. El número de instancia lo da el SUI.
+informesSuiRouter.get("/continuidad/xml", async (req, res) => {
+  try {
+    const { anio, mes } = validarAnioMes(req.query.anio, req.query.mes);
+    const instancia = validarInstancia(req.query.instancia);
+    const d = await datosContinuidad(anio, mes);
+    const xml = xmlContinuidad({
+      instancia,
+      anio,
+      residenciales: d.abastecidos.residenciales,
+      noResidenciales: d.abastecidos.noResidenciales,
+      horas: d.horasAbastecidas,
+    });
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename=${nombreXmlContinuidad(instancia, anio)}`);
+    res.send(Buffer.from(xml, "utf8"));
+  } catch (err) {
+    if (!responderError(res, err)) throw err;
+  }
+});
+
+// Mismo informe en Excel: una hoja con lo que pide el SUI y otras con cómo se calculó, para poder revisarlo.
 informesSuiRouter.get("/continuidad/excel", async (req, res) => {
   try {
     const { anio, mes } = validarAnioMes(req.query.anio, req.query.mes);

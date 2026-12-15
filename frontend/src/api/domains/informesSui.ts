@@ -58,4 +58,10 @@ export const informesSuiApi = {
       `/api/informes-sui/continuidad/excel?anio=${anio}&mes=${mes}`,
       `informe_sui_51_continuidad_${anio}-${String(mes).padStart(2, "0")}.xlsx`
     ),
+  // El XML que se carga en la plataforma del SUI. `instancia` es el número que da el SUI para ese mes.
+  descargarContinuidadXml: (anio: number, mes: number, instancia: string) =>
+    descargarArchivo(
+      `/api/informes-sui/continuidad/xml?anio=${anio}&mes=${mes}&instancia=${encodeURIComponent(instancia)}`,
+      `p_tac_continuidadOfertaAcueducto${instancia}${anio}.xml`
+    ),
 };

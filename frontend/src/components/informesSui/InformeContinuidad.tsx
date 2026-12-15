@@ -80,6 +80,26 @@ export default function InformeContinuidad() {
     }
   }
 
+  // Número de instancia del SUI de cada mes: se guarda solo mientras la pantalla está abierta, para no
+  // arrastrar por error el número de un mes al archivo de otro.
+  const [instancias, setInstancias] = useState<Record<string, string>>({});
+  const [descargandoXml, setDescargandoXml] = useState(false);
+  const claveMes = `${anio}-${mes}`;
+  const instancia = instancias[claveMes] ?? "";
+
+  async function descargarXml(e: React.FormEvent) {
+    e.preventDefault();
+    if (!instancia) return;
+    setDescargandoXml(true);
+    try {
+      await api.informesSui.descargarContinuidadXml(anio, mes, instancia);
+    } catch (err) {
+      mostrarError(err, "No se pudo descargar el XML");
+    } finally {
+      setDescargandoXml(false);
+    }
+  }
+
   // Meses de distancia entre el elegido y el actual (1 = el mes pasado, el que normalmente se reporta).
   const mesesAtras = (hoy.getFullYear() * 12 + hoy.getMonth() + 1) - (anio * 12 + mes);
   const d = datos && datos.anio === anio && datos.mes === mes ? datos : null;
@@ -146,6 +166,38 @@ export default function InformeContinuidad() {
               hint={`${fmtHoras(d.horasMes)} h del mes − ${fmtHoras(d.horasSuspension)} h de suspensión`}
             />
           </div>
+
+          <form
+            onSubmit={descargarXml}
+            className="rounded-xl border border-brand-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">Archivo para cargar al SUI (XML)</h3>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+              Escribe el número de instancia que da el SUI para {d.nombreMes.toLowerCase()} de {d.anio} (el <code>NumInstancia</code> del
+              formulario). El archivo sale con las tres cifras de arriba.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input
+                value={instancia}
+                onChange={(e) => {
+                  const valor = e.target.value.replace(/\D/g, "").slice(0, 12);
+                  setInstancias((previas) => ({ ...previas, [claveMes]: valor }));
+                }}
+                inputMode="numeric"
+                placeholder="Número de instancia"
+                aria-label="Número de instancia del SUI"
+                className={`${inputClass} w-52`}
+              />
+              <button
+                type="submit"
+                disabled={!instancia || descargandoXml}
+                className="btn-accion flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+              >
+                <Download className="h-4 w-4" />
+                {descargandoXml ? "Descargando…" : "Descargar XML"}
+              </button>
+            </div>
+          </form>
 
           <div className="space-y-2">
             {d.excedido && (

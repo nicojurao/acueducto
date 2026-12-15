@@ -3,6 +3,10 @@
 Formato `MAYOR.MENOR.PARCHE` (ver README › Versiones y actualizaciones de la app). La versión vive en
 `frontend/package.json` y se muestra al final de la barra lateral.
 
+## 1.9.0 — 2026-12-15
+
+- **Informe SUI 51 en XML, el archivo que recibe la plataforma:** en «Informes SUI» hay un bloque «Archivo para cargar al SUI (XML)». Eliges el mes, escribes el número de instancia que da el SUI (NumInstancia) y «Descargar XML» entrega el archivo con los suscriptores residenciales, no residenciales y las horas del mes. El formato es idéntico al de la plataforma (comprobado byte por byte con un archivo real). El número de instancia no se guarda entre sesiones, y cada mes tiene el suyo en pantalla para no mezclarlos.
+
 ## 1.8.0 — 2026-12-15
 
 - **El informe SUI 51 ya cuenta los suscriptores de cada mes:** antes usaba el estado de hoy para cualquier mes; ahora cuenta los abastecidos que **ya eran suscriptores al terminar el mes elegido**, según la fecha de alta de cada uno. En ACBUM, el informe de julio de 2025 en adelante crece mes a mes con las altas reales (la cifra de noviembre de 2026 no cambia).
